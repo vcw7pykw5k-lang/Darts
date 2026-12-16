@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Dart-Coach</title>
-<meta name="claude:search" content="Eine Dart-Trainings-App zum Besserwerden: Würfe auf einer antippbaren Dartscheibe oder per Tastenfeld eintragen. Enthält die Trainingsspiele X01 solo, Around the Clock, Bob's 27, Checkout-Training und Scoring sowie Finish-Vorschläge, Average-Statistik mit Verlaufskurven und Technik-Tipps. Dunkler Look in den Farben einer Steeldartscheibe.">
+<meta name="claude:search" content="Eine Dart-Trainings-App zum Besserwerden: Würfe auf einer antippbaren Dartscheibe oder per Tastenfeld eintragen. Enthält X01 solo, Around the Clock, Bob's 27, Checkout-Training, Scoring und eine geführte 30-Minuten-Einheit, dazu Lupe zum genauen Antippen, Finish-Vorschläge, Doppel-Analyse, Streubild mit Tendenz und Coach-Tipps. Dunkler Look in den Farben einer Steeldartscheibe.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="theme-color" content="#14110f">
 <link rel="manifest" href="manifest.webmanifest">
@@ -42,6 +42,8 @@ nav button[aria-current=true]{background:#f1e7d0;color:#14110f}
 .hero h1{font-size:clamp(36px,6vw,56px)}
 .hero p{color:#cbbfa8;max-width:60ch;margin:12px 0 20px}
 .hero .art{max-width:340px;justify-self:center;width:100%}
+.reco .row{display:flex;flex-wrap:wrap;gap:8px}
+.btn.ghost{background:transparent;border:2px solid #4a4037;color:#f1e7d0}
 .reco{background:#241f1a;border-radius:16px;padding:16px 18px;border:1px solid #3a322a}
 .reco small{color:#a99c86;display:block}
 .reco b{font:700 26px/1.1 "Barlow Condensed",sans-serif;display:block;margin:2px 0 4px}
@@ -71,7 +73,7 @@ nav button[aria-current=true]{background:#f1e7d0;color:#14110f}
 .game{display:grid;grid-template-areas:"score" "board" "ctrl";gap:14px;padding-bottom:calc(20px + env(safe-area-inset-bottom,0px))}
 .g-score{grid-area:score}.g-board{grid-area:board}.g-ctrl{grid-area:ctrl}
 @media(min-width:820px){.game{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);grid-template-areas:"board score" "board ctrl";align-items:start}}
-#board{display:block;width:min(100%,62vh,600px);margin:0 auto;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+#board{display:block;width:min(100%,58vh,600px);margin:0 auto;touch-action:none;cursor:crosshair;user-select:none;-webkit-user-select:none}
 
 .bd .num{fill:#f1e7d0;font:700 17px "Barlow Condensed",sans-serif;text-anchor:middle;dominant-baseline:central;pointer-events:none}
 .bd .wire{fill:none;stroke:#c9c3b5;stroke-width:.8;opacity:.75;pointer-events:none}
@@ -107,9 +109,23 @@ nav button[aria-current=true]{background:#f1e7d0;color:#14110f}
 .hist span{background:#2a241e;border-radius:8px;padding:2px 8px}
 .hist span.b{background:#3a1d20;color:#f1a9b3}
 
+#loupe{position:fixed;z-index:30;width:136px;height:136px;border-radius:50%;overflow:hidden;border:3px solid var(--gold);background:#0b0908;box-shadow:0 10px 30px rgb(0 0 0/.55);pointer-events:none}
+#loupe svg{width:100%;height:100%;display:block}
+#loupe::before,#loupe::after{content:"";position:absolute;background:#fff;box-shadow:0 0 2px #000}
+#loupe::before{left:50%;top:30%;bottom:30%;width:2px;margin-left:-1px}
+#loupe::after{top:50%;left:30%;right:30%;height:2px;margin-top:-1px}
+#loupe b{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);background:var(--gold);color:#14110f;border-radius:999px;padding:0 10px;font:700 18px/1.4 "Barlow Condensed",sans-serif}
+@media(max-width:600px){.big{font-size:clamp(52px,15vw,80px)}.figs{grid-template-columns:repeat(auto-fit,minmax(74px,1fr));gap:6px}.fig b{font-size:22px}.sb{padding:12px 14px}}
 /* result overlay */
 #over{position:fixed;inset:0;z-index:20;background:rgb(10 8 6/.75);display:grid;place-items:center;padding:20px}
-#over .card{background:var(--card);color:var(--ink);border-radius:20px;padding:24px;max-width:420px;width:100%;text-align:center}
+#over{overflow-y:auto}
+#over .card{background:var(--card);color:var(--ink);border-radius:20px;padding:24px;max-width:440px;width:100%;text-align:center;margin:auto}
+#over .ovb{width:180px;margin:12px auto 0}
+#over .coach{text-align:left;background:var(--bg);border-radius:14px;padding:12px 14px;margin-top:12px}
+#over .coach b{display:block;font:700 18px "Barlow Condensed",sans-serif;color:var(--red);margin-bottom:2px}
+#over .coach p{color:var(--ink);margin:4px 0}
+#over .rl{list-style:none;padding:0;margin:12px 0 0;text-align:left}
+#over .rl li{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px solid var(--line)}
 #over h2{font-size:30px}
 #over .big{color:var(--ink);font-size:84px;margin-top:8px}
 #over .unit{color:var(--mut)}
@@ -136,6 +152,19 @@ nav button[aria-current=true]{background:#f1e7d0;color:#14110f}
 .spark polyline{fill:none;stroke:var(--red);stroke-width:2.5;vector-effect:non-scaling-stroke;stroke-linejoin:round}
 .spark line{stroke:var(--line);stroke-width:1;vector-effect:non-scaling-stroke}
 .empty{background:var(--card);border:1px dashed var(--line);border-radius:16px;padding:28px;text-align:center;color:var(--mut)}
+.trend{font-size:13px;font-weight:600}.trend.up{color:var(--grn)}.trend.dn{color:var(--red)}
+.duo{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:14px;margin-top:4px}
+.duo h2{font-size:26px}
+.bars{display:grid;gap:5px;margin-top:10px}
+.bar{display:grid;grid-template-columns:44px minmax(0,1fr) 46px 50px;gap:8px;align-items:center;font-size:14px}
+.bar span{font-weight:600}.bar small{color:var(--mut);text-align:right}.bar b{text-align:right}
+.bar .tk{height:12px;background:var(--line);border-radius:6px;overflow:hidden}
+.bar .tk i{display:block;height:100%;background:var(--grn);border-radius:6px}
+.bar.w .tk i{background:var(--red)}
+.scat{width:min(100%,260px);display:block;margin:10px auto}
+.scat circle.r{fill:none;stroke:var(--line)}.scat line{stroke:var(--line)}
+.scat .d{fill:var(--red);opacity:.55}.scat .mn{fill:none;stroke:var(--ink);stroke-width:2}
+.note{color:var(--mut);margin:6px 0 0}
 .log{margin-top:28px}
 .log h2{font-size:26px;margin-bottom:8px}
 .log li{display:flex;gap:10px;padding:10px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
@@ -146,7 +175,7 @@ nav button[aria-current=true]{background:#f1e7d0;color:#14110f}
 .danger button{min-height:44px;padding:0 16px;border-radius:10px;border:1.5px solid var(--red);color:var(--red);font-weight:600}
 .danger button.sure{background:var(--red);color:#fff}
 
-/* tips */
+/* knowledge */
 .calc{background:var(--band);color:var(--bandink);border-radius:18px;padding:20px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:16px;align-items:center;margin-bottom:28px}
 .calc label{display:block;color:#a99c86;font-size:14px}
 .calc input{font:700 44px "Barlow Condensed",sans-serif;width:130px;background:#2a241e;color:#fff;border:0;border-radius:12px;padding:6px 12px}
@@ -162,6 +191,7 @@ nav button[aria-current=true]{background:#f1e7d0;color:#14110f}
 .steps{display:grid;gap:8px}
 .step{display:grid;grid-template-columns:70px minmax(0,1fr);gap:12px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
 .step b{font:700 26px "Barlow Condensed",sans-serif;color:var(--red)}
+.plan .btn{margin-top:12px}
 .step p{margin:0;color:var(--mut)}
 .step strong{color:var(--ink)}
 
@@ -216,7 +246,8 @@ nav button[aria-current=true]{background:#f1e7d0;color:#14110f}
    </div>
    <div class="tips" id="tipsBox"></div>
    <div class="plan">
-    <h2>Deine 30-Minuten-Einheit</h2>
+    <h2>Geführte 30-Minuten-Einheit</h2>
+    <p class="lead">Vier Übungen hintereinander – die App startet automatisch die nächste und zeigt dir am Ende alle Ergebnisse.</p>
     <div class="steps" id="planBox"></div>
    </div>
   </div>
@@ -250,6 +281,7 @@ nav button[aria-current=true]{background:#f1e7d0;color:#14110f}
 </section>
 
 <div id="over" hidden></div>
+<div id="loupe" hidden><b></b></div>
 
 <script>
 {
@@ -270,9 +302,9 @@ let store=load();store.prefs=store.prefs||{};
 function save(){try{localStorage.setItem(KEY,JSON.stringify(store))}catch(e){}}
 
 /* checkout table: CO[d][n] = fewest-dart finish with at most d darts */
-const DP=[20,16,8,18,12,10,4,6,14,2,19,17,15,13,11,9,7,5,3,1];
+const DP=[16,20,8,18,12,10,4,14,6,2,19,17,15,13,11,9,7,5,3,1];
 const SET=[];for(let n=1;n<=20;n++)for(let m=1;m<=3;m++)SET.push({m,n});SET.push({m:1,n:25},{m:2,n:25});SET.sort((a,b)=>val(b)-val(a)||b.m-a.m);
-const sCost=h=>h.n===25?(h.m===2?7:5):h.m===3?({20:0,19:1,18:2,17:3}[h.n]??5):h.m===1?3:6;
+const sCost=h=>h.n===25?(h.m===2?7:5):h.m===3?({20:0,19:1,18:2,17:3,16:3.5,15:4}[h.n]??5+(20-h.n)*.1):h.m===1?3:6;
 const CO=[null,{},{},{}];
 for(let n=2;n<=170;n++)if(isDbl(n)){const d=n===50?25:n/2;CO[1][n]={p:[{m:2,n:d}],c:d===25?8:DP.indexOf(d)*.6}}
 for(let k=2;k<=3;k++)for(let n=2;n<=170;n++){
@@ -308,9 +340,9 @@ function boardSVG(id){
 function hitAt(x,y){const r=Math.hypot(x,y);if(r>R.do)return{m:0,n:0};if(r<=R.bi)return{m:2,n:25};if(r<=R.bo)return{m:1,n:25};
  const a=((Math.atan2(y,x)*180/Math.PI)+99+720)%360,n=ORDER[Math.floor(a/18)];
  return{m:r>=R.di?2:(r>=R.ti&&r<=R.to)?3:1,n}}
-function centerOf(h){if(!h.m)return null;if(h.n===25)return h.m===2?{x:0,y:0}:{x:0,y:-13};
+function centerOf(h,nj){if(!h.m)return null;if(h.n===25)return h.m===2?{x:0,y:0}:{x:0,y:-13};
  const r=h.m===3?(R.ti+R.to)/2:h.m===2?(R.di+R.do)/2:(R.to+R.di)/2,[x,y]=pol(r,ORDER.indexOf(h.n)*18);
- const j=()=>(Math.random()-.5)*8;return{x:+x+j(),y:+y+j()}}
+ const j=()=>nj?0:(Math.random()-.5)*8;return{x:+x+j(),y:+y+j()}}
 
 /* modes */
 const TA=[...Array(20)].map((_,i)=>i+1).concat(25);
@@ -414,7 +446,7 @@ function renderHome(){
   ${M.opts.map(x=>`<div class="opt"><span>${x.l}</span>${x.ch.map(([v,l])=>`<button class="chip" data-t="${t}" data-o="${x.id}" data-val="${v}" aria-pressed="${String(o[x.id])===String(v)}">${l}</button>`).join('')}</div>`).join('')}
   <button class="btn" data-start="${t}">Starten</button></article>`}).join('');
  const r=recommend();
- $('#reco').innerHTML=`<small>Heute empfohlen</small><b>${MODES[r.t].name}</b><p>${r.why}</p><button class="btn" data-start="${r.t}">Los geht's</button>`;
+ $('#reco').innerHTML=`<small>Heute empfohlen</small><b>${MODES[r.t].name}</b><p>${r.why}</p><div class="row"><button class="btn" data-start="${r.t}">Los geht's</button><button class="btn ghost" data-routine="1">30-Min-Einheit starten</button></div>`;
 }
 function recommend(){
  const S=store.sessions,last={};for(const s of S)last[s.type]=Math.max(last[s.type]||0,s.date);
@@ -426,13 +458,18 @@ function recommend(){
 }
 
 /* game */
-function start(t){const o=prefOpts(t);G={type:t,o,st:null,visit:[],marks:[],closed:false,over:false,msg:''};G.st=MODES[t].init.call(MODES[t],o);hist=[];lastSaved=null;mult=1;show('game')}
-function throwDart(h,mk){
+const ROUT=[['atc',{v:'S'},'Around the Clock','Aufwärmen, Rhythmus finden, jedes Segment einmal treffen.'],['sc',{t:'T20'},'Scoring T20','Zehn Aufnahmen. Achte auf die Gruppierung, nicht auf einzelne 180er.'],['bob',{},"Bob's 27",'Nur Doppel – hier zeigt sich, welche du üben musst.'],['co',{r:'41-80'},'Checkout 41–80','Zehn Finishes. Sprich die Wege beim Werfen leise mit.']];
+let RT=null;
+function startRoutine(){RT={i:0,ids:[]};start(ROUT[0][0],ROUT[0][1])}
+function start(t,ov){const o={...prefOpts(t),...(ov||{})};G={type:t,o,st:null,visit:[],marks:[],dl:[],closed:false,over:false,msg:''};G.st=MODES[t].init.call(MODES[t],o);hist=[];lastSaved=null;mult=1;show('game')}
+function throwDart(h,mk,real){
  if(!G||G.over)return;
  hist.push(JSON.stringify(G));if(hist.length>300)hist.shift();
  if(G.closed){G.visit=[];G.marks=[];G.closed=false}
+ const M=MODES[G.type],t0=M.tgt.call(M,G);
+ G.dl=G.dl||[];G.dl.push({t:t0?{n:t0.n,m:t0.m}:null,h,x:real&&mk?mk.x:null,y:real&&mk?mk.y:null});
  G.msg='';G.visit.push(h);G.marks.push(mk||centerOf(h));
- const M=MODES[G.type],r=M.dart.call(M,G,h);
+ const r=M.dart.call(M,G,h);
  if(r==='visit')G.closed=true;
  if(r==='over'){G.closed=true;G.over=true}
  try{navigator.vibrate&&navigator.vibrate(12)}catch(e){}
@@ -442,7 +479,7 @@ function undo(){if(!hist.length)return;G=JSON.parse(hist.pop());renderGame()}
 function renderGame(){
  if(!G)return show('home');
  const M=MODES[G.type];
- $('#gTitle').innerHTML=`${M.name}<small>${esc(M.sub(G.o))}</small>`;
+ $('#gTitle').innerHTML=`${M.name}<small>${RT?`Einheit ${RT.i+1}/${ROUT.length} · `:''}${esc(M.sub(G.o))}</small>`;
  $('#gScore').innerHTML=M.view.call(M,G)+`<p class="msg">${esc(G.msg)}</p>`;
  const kp=store.prefs.input==='keys';
  $('#inToggle').textContent=kp?'Scheibe':'Tasten';
@@ -459,19 +496,49 @@ function renderGame(){
  $('#gVisit').innerHTML=[0,1,2].map(i=>v[i]?`<div class="slot">${lbl(v[i])}</div>`:`<div class="slot e">–</div>`).join('')+`<div class="vsum">${sum}</div>`;
  $('#gHist').innerHTML=M.hist.call(M,G);
 }
+const tc=t=>t.n===25?{x:0,y:0}:centerOf(t,1);
+function analyze(g){const dbl={},sp=[],pos=[];
+ for(const d of g.dl||[]){
+  if(d.t&&d.t.m===2){const k=d.t.n;(dbl[k]=dbl[k]||[0,0])[0]++;if(d.h.n===k&&d.h.m===2)dbl[k][1]++}
+  if(d.x!=null){pos.push([d.x,d.y]);if(d.t&&(d.t.m||d.t.n===25)){const c=tc(d.t);sp.push([Math.round(d.x-c.x),Math.round(d.y-c.y)])}}}
+ return{dbl,sp:sp.slice(-90),pos}}
+function tend(sp){if(sp.length<6)return null;const n=sp.length,mx=sp.reduce((a,p)=>a+p[0],0)/n,my=sp.reduce((a,p)=>a+p[1],0)/n;
+ return{mx,my,off:Math.hypot(mx,my),spread:sp.reduce((a,p)=>a+Math.hypot(p[0]-mx,p[1]-my),0)/n,n}}
+function tendTxt(T){const d=[T.my>4?'unterhalb':T.my<-4?'oberhalb':'',T.mx>4?'rechts':T.mx<-4?'links':''].filter(Boolean).join(' und ');
+ if(T.off<5||!d)return{h:'Gut zentriert',t:`Deine Darts liegen im Schnitt mittig um das Ziel, Streuung ca. ${Math.round(T.spread)} mm. Jetzt geht es um Konstanz – gleicher Stand, gleicher Griff, gleicher Rhythmus.`};
+ return{h:'Tendenz: '+d,t:`Deine Darts landen im Schnitt ca. ${Math.round(T.off)} mm ${d} vom Ziel (Streuung ${Math.round(T.spread)} mm). `+
+  (T.my>4?'Zieh den Wurf ganz durch – die Hand zeigt nach dem Loslassen zum Ziel, nicht nach unten.':T.my<-4?'Etwas weniger Kraft und den Ellbogen ruhig halten, nicht anheben.':'Bring Auge, Dart und Ziel in eine Linie und lass den Ellbogen nicht nach außen kippen.')}}
+const dName=k=>k==25?'Bull':'D'+k;
+function coach(g,r,a,prev){const out=[],T=tend(a.sp);
+ if(T)out.push(tendTxt(T));
+ const ds=Object.entries(a.dbl).filter(([k,v])=>v[0]>=3).sort((x,y)=>x[1][1]/x[1][0]-y[1][1]/y[1][0]);
+ if(ds.length&&ds[0][1][1]/ds[0][1][0]<.2)out.push({h:'Schwachstelle '+dName(ds[0][0]),t:`Auf ${dName(ds[0][0])} hast du ${ds[0][1][1]} von ${ds[0][1][0]} getroffen. Wirf in der nächsten Einheit 3 Aufnahmen gezielt darauf.`});
+ if(g.type==='x01'&&g.o.out==='d'&&g.st.da>=4&&g.st.dh/g.st.da<.25)out.push({h:'Doppel kosten dich Darts',t:`Nur ${pct(g.st.dh,g.st.da)} deiner Darts aufs Doppel saßen. Bob's 27 trainiert genau das.`});
+ if(g.type==='sc'&&g.st.darts&&g.st.num/g.st.darts<.5)out.push({h:'Erst das Segment, dann das Triple',t:'Weniger als die Hälfte deiner Darts landete im Zielsegment. Ziel auf einen Punkt in der Triple-Mitte und achte auf einen geraden Wurfarm.'});
+ if(prev.length>=3){const l=prev.slice(-5).map(x=>x.v),av=l.reduce((x,y)=>x+y,0)/l.length,df=r.v-av,good=r.hi?df>0:df<0;
+  out.push({h:good?'Über deinem Schnitt':'Unter deinem Schnitt',t:`${fmt(Math.abs(df))} ${esc(r.unit)} ${good?'besser':'schwächer'} als dein Schnitt der letzten ${l.length} Einheiten (${fmt(av)}).`+(good?'':' Kein Drama – Fortschritt sieht man über Wochen, nicht an einem Tag.')})}
+ if(!out.length)out.push({h:'Tipp',t:'Tipp deine Darts auf der Scheibe an statt per Tasten – dann zeigt dir die App deine Streuung und Tendenz.'});
+ return out.slice(0,2)}
 function finish(){
- const M=MODES[G.type],r=M.result.call(M,G),prev=store.sessions.filter(s=>s.key===r.key);
+ const M=MODES[G.type],r=M.result.call(M,G),prev=store.sessions.filter(s=>s.key===r.key),a=analyze(G);
  const pb=prev.length?(r.hi?Math.max(...prev.map(s=>s.v)):Math.min(...prev.map(s=>s.v))):null;
  const isPb=pb===null||(r.hi?r.v>pb:r.v<pb);
- const s={id:Date.now()+''+Math.random().toString(36).slice(2,6),type:G.type,date:Date.now(),...r};
- store.sessions.push(s);save();lastSaved=s.id;
+ const s={id:Date.now()+''+Math.random().toString(36).slice(2,6),type:G.type,date:Date.now(),...r,dbl:a.dbl,sp:a.sp};
+ store.sessions.push(s);save();lastSaved=s.id;if(RT)RT.ids.push(s.id);
+ const tips=coach(G,r,a,prev),d1=v=>fmt(v,Number.isInteger(v)?0:1);
+ const last=RT&&RT.i===ROUT.length-1,nxt=RT&&!last?ROUT[RT.i+1]:null;
+ const rl=last?`<ul class="rl">${RT.ids.map(id=>store.sessions.find(x=>x.id===id)).filter(Boolean).map(x=>`<li><span>${esc(x.label)}</span><b>${d1(x.v)} ${esc(x.unit)}</b></li>`).join('')}</ul>`:'';
  const o=$('#over');o.hidden=false;
- o.innerHTML=`<div class="card" role="dialog" aria-modal="true" aria-labelledby="ovT"><h2 id="ovT">${esc(r.label)}</h2>
-  <div class="big">${fmt(r.v,Number.isInteger(r.v)?0:1)}</div><div class="unit">${esc(r.unit)}</div>
-  ${isPb&&prev.length?'<div class="pb">Neuer Bestwert!</div>':prev.length?`<p>Bestwert: ${fmt(pb,Number.isInteger(pb)?0:1)}</p>`:'<p>Erste Einheit in diesem Modus – das ist dein Startwert.</p>'}
+ o.innerHTML=`<div class="card" role="dialog" aria-modal="true" aria-labelledby="ovT"><h2 id="ovT">${last?'Einheit geschafft!':esc(r.label)}</h2>
+  ${last?`<p>Alle ${ROUT.length} Übungen erledigt. Deine Ergebnisse:</p>${rl}`:''}
+  <div class="big">${d1(r.v)}</div><div class="unit">${esc(r.unit)}${last?' · '+esc(r.label):''}</div>
+  ${isPb&&prev.length?'<div class="pb">Neuer Bestwert!</div>':prev.length?`<p>Bestwert: ${d1(pb)}</p>`:'<p>Erste Einheit in diesem Modus – das ist dein Startwert.</p>'}
   <p>${esc(r.txt)}</p>
-  <div class="row"><button class="btn" id="ovAgain">Nochmal</button><button class="btn alt" id="ovHome">Übersicht</button><button class="btn alt" id="ovUndo">Letzten Dart zurück</button></div></div>`;
- $('#ovAgain').focus();
+  ${a.pos.length>=3?`<div class="ovb">${boardSVG('')}</div>`:''}
+  ${tips.map(x=>`<div class="coach"><b>${esc(x.h)}</b><p>${x.t}</p></div>`).join('')}
+  <div class="row">${nxt?`<button class="btn" id="ovNext">Weiter: ${esc(nxt[2])} (${RT.i+2}/${ROUT.length})</button>`:last?'':'<button class="btn" id="ovAgain">Nochmal</button>'}<button class="btn ${last?'':'alt'}" id="ovHome">${RT&&!last?'Einheit beenden':'Übersicht'}</button><button class="btn alt" id="ovUndo">Letzten Dart zurück</button></div></div>`;
+ const mk=o.querySelector('.ovb .mk');if(mk)mk.innerHTML=a.pos.map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="10"/>`).join('');
+ o.querySelector('.btn').focus();
 }
 function closeOver(){$('#over').hidden=true}
 
@@ -493,13 +560,34 @@ function renderStats(){
  if(!S.length){box.innerHTML=h+`<div class="empty"><p>Noch keine Einheiten. Spiel ein Trainingsspiel zu Ende, dann erscheinen hier deine Werte und Kurven.</p><button class="btn" data-v2="home">Zum Training</button></div>`;return}
  const groups={};for(const s of S)(groups[s.key]=groups[s.key]||[]).push(s);
  const keys=Object.keys(groups).sort((a,b)=>groups[b].at(-1).date-groups[a].at(-1).date);
+ h+=analysisHTML()+'<h2 style="font-size:26px;margin:28px 0 12px">Deine Modi</h2>';
  h+=`<div class="sg">${keys.map(k=>{const g=groups[k],v=g.map(s=>s.v),hi=g[0].hi,best=hi?Math.max(...v):Math.min(...v),l5=v.slice(-5),a5=l5.reduce((a,b)=>a+b,0)/l5.length;
-  const d=n=>fmt(n,Number.isInteger(n)?0:1);
+  const d=n=>fmt(n,Number.isInteger(n)?0:1);let tr='';if(v.length>=6){const pv=v.slice(-10,-5),pa=pv.reduce((a,b)=>a+b,0)/pv.length,df=a5-pa,up=hi?df>0:df<0;tr=`<div class="trend ${up?'up':'dn'}">${up?'▲':'▼'} ${fmt(Math.abs(df))} ${up?'besser':'schwächer'} als die ${pv.length} Einheiten davor</div>`}
   return`<div class="sc"><h3>${esc(g[0].label)}</h3><div class="row"><div><small>Zuletzt</small><b>${d(v.at(-1))}</b></div><div><small>Bestwert</small><b class="pb">${d(best)}</b></div><div><small>Ø letzte 5</small><b>${fmt(a5)}</b></div><div><small>Einheiten</small><b>${g.length}</b></div></div>
-  ${spark(v.slice(-20))}<small style="color:var(--mut)">${esc(g[0].unit)} · ${hi?'höher ist besser':'weniger ist besser'}</small></div>`}).join('')}</div>`;
+  ${tr}${spark(v.slice(-20))}<small style="color:var(--mut)">${esc(g[0].unit)} · ${hi?'höher ist besser':'weniger ist besser'}</small></div>`}).join('')}</div>`;
  h+=`<div class="log"><h2>Letzte Einheiten</h2><ul>${S.slice(-15).reverse().map(s=>`<li><span>${new Date(s.date).toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit'})}</span><span>${esc(s.label)}</span><b>${fmt(s.v,Number.isInteger(s.v)?0:1)} ${esc(s.unit)}</b></li>`).join('')}</ul></div>
  <div class="danger"><button id="wipe">Alle Daten löschen</button><span id="wipeHint"></span></div>`;
  box.innerHTML=h;
+}
+
+function analysisHTML(){
+ const A={};for(const s of store.sessions)for(const k in (s.dbl||{})){A[k]=A[k]||[0,0];A[k][0]+=s.dbl[k][0];A[k][1]+=s.dbl[k][1]}
+ const ks=Object.keys(A).sort((a,b)=>a-b),q=k=>A[k][1]/A[k][0],el=ks.filter(k=>A[k][0]>=6).sort((a,b)=>q(b)-q(a));
+ const worst=el.length>1?el.at(-1):null;
+ let dh=`<div class="sc"><h2>Doppel-Analyse</h2>`;
+ if(!ks.length)dh+=`<p class="note">Noch keine Würfe auf Doppel. Spiel Bob's 27, Around the Clock (Doppel) oder ein Checkout-Training.</p>`;
+ else{dh+=el.length>1?`<p class="note">Stärkstes Doppel: <b>${dName(el[0])}</b> (${pct(A[el[0]][1],A[el[0]][0])}) · Schwächstes: <b>${dName(worst)}</b> (${pct(A[worst][1],A[worst][0])})</p>`:'<p class="note">Ab 6 Versuchen pro Doppel siehst du hier dein stärkstes und schwächstes.</p>';
+  dh+=`<div class="bars">${ks.map(k=>`<div class="bar ${k===worst?'w':''}"><span>${dName(k)}</span><div class="tk"><i style="width:${Math.round(q(k)*100)}%"></i></div><b>${Math.round(q(k)*100)} %</b><small>${A[k][1]}/${A[k][0]}</small></div>`).join('')}</div>`}
+ dh+='</div>';
+ const sp=store.sessions.flatMap(s=>s.sp||[]).slice(-240),T=tend(sp);
+ let sh=`<div class="sc"><h2>Streuung &amp; Tendenz</h2>`;
+ if(!T)sh+=`<p class="note">Tippe deine Darts auf der Scheibe an (nicht per Tasten). Ab 6 Darts mit Ziel siehst du hier, wohin du im Schnitt danebenwirfst.</p>`;
+ else{const t=tendTxt(T);sh+=`<svg class="scat" viewBox="-45 -45 90 90" role="img" aria-label="Streubild relativ zum Ziel">
+  ${[10,20,30,40].map(r=>`<circle class="r" r="${r}"/>`).join('')}<line x1="-45" y1="0" x2="45" y2="0"/><line x1="0" y1="-45" x2="0" y2="45"/>
+  ${sp.map(p=>`<circle class="d" cx="${Math.max(-44,Math.min(44,p[0]))}" cy="${Math.max(-44,Math.min(44,p[1]))}" r="1.6"/>`).join('')}
+  <circle class="mn" cx="${T.mx.toFixed(1)}" cy="${T.my.toFixed(1)}" r="3.5"/></svg>
+  <p><b>${esc(t.h)}</b></p><p class="note">${t.t}</p><p class="note">${T.n} Darts, Ringe alle 10 mm um die Zielmitte. Der offene Kreis ist dein Mittelpunkt.</p>`}
+ return`<div class="duo">${dh}${sh}</div>`;
 }
 
 /* tips */
@@ -511,10 +599,9 @@ const TIPS=[
  ['Rhythmus',['Drei Darts im gleichen Tempo werfen, nicht hetzen und nicht überlegen.','Nach jedem Dart kurz in der Endposition bleiben.','Atme vor der Aufnahme einmal tief aus.']],
  ['Kopf',['Bewerte keinen einzelnen Dart, sondern ganze Einheiten – dafür gibt es die Statistik.','Lerne die Standard-Finishes auswendig, dann musst du am Board nicht rechnen.','Lieber 20 Minuten täglich als zwei Stunden am Wochenende.']]
 ];
-const PLAN=[['5 Min','Around the Clock','Aufwärmen, Rhythmus finden, jedes Segment einmal treffen.'],['10 Min','Scoring T20','Zwei Runden à 10 Aufnahmen. Achte auf die Gruppierung, nicht auf einzelne 180er.'],['5 Min',"Bob's 27",'Eine Runde nur auf Doppel – hier zeigt sich, welche du üben musst.'],['10 Min','Checkout-Training','Ein Bereich, der dir schwerfällt. Finish-Wege laut mitsprechen.']];
 function renderTips(){
  $('#tipsBox').innerHTML=TIPS.map(([t,l])=>`<div class="tip"><h3>${t}</h3><ul>${l.map(x=>`<li>${x}</li>`).join('')}</ul></div>`).join('');
- $('#planBox').innerHTML=PLAN.map(([a,b,c])=>`<div class="step"><b>${a}</b><p><strong>${b}</strong> – ${c}</p></div>`).join('');
+ $('#planBox').innerHTML=ROUT.map((x,i)=>`<div class="step"><b>${i+1}.</b><p><strong>${x[2]}</strong> – ${x[3]}</p></div>`).join('')+'<button class="btn" data-routine="1">Einheit starten</button>';
  calc();
 }
 function calc(){const n=Math.round(+$('#calcIn').value),o=$('#calcOut');
@@ -526,11 +613,11 @@ function calc(){const n=Math.round(+$('#calcIn').value),o=$('#calcOut');
 /* events */
 document.addEventListener('click',e=>{
  const b=e.target.closest('button');
- if(e.target.closest('#board')&&G&&!G.over){const svg=$('#board'),pt=new DOMPoint(e.clientX,e.clientY).matrixTransform(svg.getScreenCTM().inverse());throwDart(hitAt(pt.x,pt.y),{x:+pt.x.toFixed(1),y:+pt.y.toFixed(1)});return}
  if(!b)return;
  if(b.dataset.v)return show(b.dataset.v);
  if(b.dataset.v2)return show(b.dataset.v2);
- if(b.dataset.start)return start(b.dataset.start);
+ if(b.dataset.start){RT=null;return start(b.dataset.start)}
+ if(b.dataset.routine)return startRoutine();
  if(b.dataset.o){const t=b.dataset.t,x=MODES[t].opts.find(x=>x.id===b.dataset.o),v=x.ch.find(c=>String(c[0])===b.dataset.val)[0];
   store.prefs.o=store.prefs.o||{};store.prefs.o[t]={...(store.prefs.o[t]||{}),[x.id]:v};save();
   b.parentNode.querySelectorAll('.chip').forEach(c=>c.setAttribute('aria-pressed',c===b));return}
@@ -543,22 +630,36 @@ document.addEventListener('click',e=>{
   case'bUndo':return undo();
   case'inToggle':store.prefs.input=store.prefs.input==='keys'?'board':'keys';save();return renderGame();
   case'quit':if(G&&!G.over&&hist.length&&!b.classList.contains('warn')){b.classList.add('warn');b.textContent='Wirklich?';setTimeout(()=>{b.classList.remove('warn');b.textContent='Beenden'},2500);return}
-   b.classList.remove('warn');b.textContent='Beenden';G=null;return show('home');
+   b.classList.remove('warn');b.textContent='Beenden';G=null;RT=null;return show('home');
   case'ovAgain':closeOver();return start(G.type);
-  case'ovHome':closeOver();G=null;return show('home');
-  case'ovUndo':closeOver();store.sessions=store.sessions.filter(s=>s.id!==lastSaved);save();return undo();
+  case'ovHome':closeOver();G=null;RT=null;return show('home');
+  case'ovNext':closeOver();RT.i++;return start(ROUT[RT.i][0],ROUT[RT.i][1]);
+  case'ovUndo':closeOver();store.sessions=store.sessions.filter(s=>s.id!==lastSaved);if(RT)RT.ids=RT.ids.filter(x=>x!==lastSaved);save();return undo();
   case'wipe':if(!b.classList.contains('sure')){b.classList.add('sure');b.textContent='Ja, endgültig löschen';$('#wipeHint').textContent='Das kann nicht rückgängig gemacht werden.';return}
    store.sessions=[];save();return renderStats();
  }
 });
 $('#calcIn').addEventListener('input',calc);
+/* aiming with loupe: press, slide to the exact spot, release to enter */
+let aim=null;
+const bpt=e=>new DOMPoint(e.clientX,e.clientY).matrixTransform($('#board').getScreenCTM().inverse());
+function moveAim(e){const p=bpt(e),L=$('#loupe');aim.p=p;L.hidden=false;
+ if(!L.querySelector('svg'))L.insertAdjacentHTML('afterbegin',boardSVG(''));
+ L.querySelector('svg').setAttribute('viewBox',`${(p.x-24).toFixed(1)} ${(p.y-24).toFixed(1)} 48 48`);
+ let top=e.clientY-(e.pointerType==='mouse'?150:175);if(top<8)top=e.clientY+40;
+ L.style.left=Math.max(8,Math.min(innerWidth-144,e.clientX-68))+'px';L.style.top=top+'px';
+ L.querySelector('b').textContent=lbl(hitAt(p.x,p.y))}
+document.addEventListener('pointerdown',e=>{if(!e.target.closest('#board')||!G||G.over||e.button>0)return;e.preventDefault();aim={id:e.pointerId};try{$('#board').setPointerCapture(e.pointerId)}catch(_){}moveAim(e)});
+document.addEventListener('pointermove',e=>{if(aim&&e.pointerId===aim.id)moveAim(e)});
+document.addEventListener('pointerup',e=>{if(!aim||e.pointerId!==aim.id)return;const p=aim.p;aim=null;$('#loupe').hidden=true;if(p)throwDart(hitAt(p.x,p.y),{x:+p.x.toFixed(1),y:+p.y.toFixed(1)},1)});
+document.addEventListener('pointercancel',()=>{aim=null;$('#loupe').hidden=true});
 document.addEventListener('keydown',e=>{if(view!=='game'||!G)return;if((e.ctrlKey||e.metaKey)&&e.key==='z'){e.preventDefault();undo()}});
 
 /* boot */
 $('#heroBoard').innerHTML=boardSVG('');
 renderTips();
-function boot(d){if(d&&d.G){G=d.G;hist=d.hist||[];show(d.G.over?'home':'game')}else show(d&&d.view||'home')}
-window.claude?.hot?.snapshot?.(()=>({view,G:G&&!G.over?G:null,hist:G&&!G.over?hist.slice(-40):[]}));
+function boot(d){RT=d&&d.RT||null;if(d&&d.G){G=d.G;hist=d.hist||[];show(d.G.over?'home':'game')}else show(d&&d.view||'home')}
+window.claude?.hot?.snapshot?.(()=>({view,G:G&&!G.over?G:null,hist:G&&!G.over?hist.slice(-40):[],RT}));
 window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data??{});
 if('serviceWorker' in navigator&&location.protocol==='https:'&&!window.claude){navigator.serviceWorker.register('sw.js').catch(()=>{})}
 }

@@ -9,6 +9,12 @@ Eine Trainings-App für Steeldarts – eine einzige HTML-Datei, läuft in jedem 
 - **Checkout-Training**: 10 zufällige Finishes im gewählten Bereich, je 3 Aufnahmen
 - **Scoring**: 10 Aufnahmen auf T20, T19, T18 oder Bull – Punkte pro Aufnahme und Trefferquoten
 
+## Coaching & Analyse
+- **Lupe** beim Antippen: gedrückt halten, zum genauen Punkt ziehen, loslassen
+- **Coach-Feedback** nach jeder Einheit (Tendenz, Schwachstellen, Vergleich mit deinem Schnitt)
+- **Doppel-Analyse** über alle Spiele und **Streubild** relativ zum Ziel
+- **Geführte 30-Minuten-Einheit**: vier Übungen nacheinander mit Zusammenfassung
+
 ## Bedienung
 Würfe auf der Scheibe antippen oder auf das Tastenfeld umschalten. „Zurück“ nimmt den letzten Dart zurück.
 Statistik (Bestwerte, Verlaufskurven, Serie) wird lokal im Browser gespeichert.
