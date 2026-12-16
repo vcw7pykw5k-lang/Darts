@@ -1,0 +1,18 @@
+# Dart-Coach
+
+Eine Trainings-App für Steeldarts – eine einzige HTML-Datei, läuft in jedem Browser und offline als installierbare Web-App.
+
+## Trainingsspiele
+- **X01 solo** (301/501, Double oder Single Out): Average, First 9, Doppelquote, Finish-Vorschläge
+- **Around the Clock** (ganzes Segment, nur Doppel oder nur Triple): 1–20 + Bull, gezählt werden die Darts
+- **Bob's 27**: Doppeltraining D1 bis Bull
+- **Checkout-Training**: 10 zufällige Finishes im gewählten Bereich, je 3 Aufnahmen
+- **Scoring**: 10 Aufnahmen auf T20, T19, T18 oder Bull – Punkte pro Aufnahme und Trefferquoten
+
+## Bedienung
+Würfe auf der Scheibe antippen oder auf das Tastenfeld umschalten. „Zurück“ nimmt den letzten Dart zurück.
+Statistik (Bestwerte, Verlaufskurven, Serie) wird lokal im Browser gespeichert.
+Im Bereich „Wissen“ gibt es einen Finish-Rechner (2–170), Technik-Tipps und einen 30-Minuten-Trainingsplan.
+
+## Starten
+`index.html` im Browser öffnen – oder das Repo per GitHub Pages hosten und auf dem Handy „Zum Startbildschirm hinzufügen“.
