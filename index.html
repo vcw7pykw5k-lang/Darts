@@ -660,7 +660,7 @@ function analysisHTML(){
  const worst=el.length>1&&q(el[0])>q(el.at(-1))?el.at(-1):null;
  let dh=`<div class="sc"><h2>Doppel-Analyse</h2>`;
  if(!ks.length)dh+=`<p class="note">Noch keine Würfe auf Doppel. Spiel Bob's 27, Around the Clock (Doppel) oder ein Checkout-Training.</p>`;
- else{dh+=el.length>1&&q(el[0])>q(worst)?`<p class="note">Stärkstes Doppel: <b>${dName(el[0])}</b> (${pct(A[el[0]][1],A[el[0]][0])}) · Schwächstes: <b>${dName(worst)}</b> (${pct(A[worst][1],A[worst][0])})</p>`:(el.length>1?'<p class="note">Noch kein Unterschied zwischen deinen Doppeln – wirf weiter, dann zeigt sich dein stärkstes und schwächstes.</p>':'<p class="note">Ab 6 Versuchen pro Doppel siehst du hier dein stärkstes und schwächstes.</p>');
+ else{dh+=worst?`<p class="note">Stärkstes Doppel: <b>${dName(el[0])}</b> (${pct(A[el[0]][1],A[el[0]][0])}) · Schwächstes: <b>${dName(worst)}</b> (${pct(A[worst][1],A[worst][0])})</p>`:(el.length>1?'<p class="note">Noch kein Unterschied zwischen deinen Doppeln – wirf weiter, dann zeigt sich dein stärkstes und schwächstes.</p>':'<p class="note">Ab 6 Versuchen pro Doppel siehst du hier dein stärkstes und schwächstes.</p>');
   dh+=`<div class="bars">${ks.map(k=>`<div class="bar ${k===worst?'w':''}"><span>${dName(k)}</span><div class="tk"><i style="width:${Math.round(q(k)*100)}%"></i></div><b>${Math.round(q(k)*100)} %</b><small>${A[k][1]}/${A[k][0]}</small></div>`).join('')}</div>`}
  dh+='</div>';
  const sp=store.sessions.flatMap(s=>s.sp||[]).slice(-240),T=tend(sp);
