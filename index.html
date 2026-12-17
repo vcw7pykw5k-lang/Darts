@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Dart-Coach</title>
-<meta name="claude:search" content="Eine Dart-Trainings-App zum Besserwerden: Würfe auf einer antippbaren Dartscheibe oder per Tastenfeld eintragen. Enthält X01 solo, Around the Clock, Scoring, Bob's 27, Doppel-Drill, Checkout-Training, Finish-Leiter und eine geführte 30-Minuten-Einheit, dazu Lupe, Ansager, Finish-Quiz, Doppel-Analyse, Streubild, Level und Trainingskalender. Dunkler Look in den Farben einer Steeldartscheibe.">
+<meta name="claude:search" content="Eine Dart-Trainings-App zum Besserwerden: Würfe auf einer antippbaren Dartscheibe oder per Tastenfeld eintragen. Enthält elf Übungen (X01, Around the Clock, Shanghai, Halve-It, Cricket-Triples, Scoring, Highscore, Bob's 27, Doppel-Drill, Checkout, Finish-Leiter), einen Trainingsplan-Generator für 10 bis 60 Minuten mit Schwerpunkten und einen Wochenplan, dazu Lupe, Ansager, Finish-Quiz, Doppel-Analyse, Streubild, Level und Trainingskalender. Dunkler Look in den Farben einer Steeldartscheibe.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="theme-color" content="#14110f">
 <link rel="manifest" href="manifest.webmanifest">
@@ -50,7 +50,23 @@ nav button[aria-current=true]{background:#f1e7d0;color:#14110f}
 .reco p{margin:0 0 12px;color:#cbbfa8}
 .btn{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:0 20px;border-radius:12px;background:var(--red);color:#fff;font-weight:600}
 .btn.alt{background:transparent;border:2px solid var(--line);color:var(--ink)}
-.modes{padding-block:32px 48px}
+.modes{padding-block:12px 48px}
+.cat{font-size:24px;margin:28px 0 12px}
+.mode .meta{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.mode .min{font-size:13px;color:var(--mut);white-space:nowrap}
+.pb-band{padding-block:32px 8px}
+.pb-band h2{font-size:32px}
+.pbox{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:18px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:22px}
+.pbox .opt{margin-bottom:12px}
+.fdesc{color:var(--mut);margin:0 0 8px}
+.pl{list-style:none;margin:0;padding:0;counter-reset:s}
+.pl li{display:grid;grid-template-columns:30px minmax(0,1fr) auto;gap:10px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line)}
+.pl li::before{counter-increment:s;content:counter(s);width:26px;height:26px;border-radius:50%;background:var(--ink);color:var(--bg);display:grid;place-items:center;font-weight:700;font-size:13px}
+.pl b{font-weight:600}.pl small{display:block;color:var(--mut);font-size:13px}.pl em{font-style:normal;color:var(--mut);font-size:14px}
+.ptot{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-top:14px}
+.ptot strong{font:700 26px "Barlow Condensed",sans-serif}
+.week .step.today{border-color:var(--red);box-shadow:inset 4px 0 0 var(--red)}
+@media(max-width:760px){.pbox{grid-template-columns:1fr}}
 .modes h2{font-size:32px;margin-bottom:16px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:16px}
 .mode{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px;display:flex;flex-direction:column;gap:10px}
@@ -239,16 +255,23 @@ nav button[aria-current=true]{background:#f1e7d0;color:#14110f}
    <div class="wrap">
     <div>
      <h1>Trainiere gezielt, miss deinen Fortschritt</h1>
-     <p>Wähle ein Trainingsspiel, wirf deine drei Darts und tippe sie auf der Scheibe an. Die App rechnet mit, schlägt Finish-Wege vor und speichert jede Einheit in deiner Statistik.</p>
+     <p>Stell dir einen Trainingsplan nach deiner Zeit zusammen oder wähle eine einzelne Übung. Du tippst deine Darts auf der Scheibe an, die App rechnet mit, schlägt Finish-Wege vor und speichert jede Einheit.</p>
      <div class="reco" id="reco"></div>
     </div>
     <div class="art" id="heroBoard"></div>
    </div>
   </div>
+  <div class="pb-band pad" id="plan">
+   <div class="wrap">
+    <h2>Trainingsplan</h2>
+    <p class="lead">Wie viel Zeit hast du, und woran willst du arbeiten? Die Übungen laufen automatisch nacheinander, am Ende siehst du alle Ergebnisse.</p>
+    <div class="pbox" id="planUI"></div>
+   </div>
+  </div>
   <div class="modes pad">
    <div class="wrap">
-    <h2>Trainingsspiele</h2>
-    <div class="grid" id="modeGrid"></div>
+    <h2 style="font-size:32px;margin-top:20px">Alle Übungen</h2>
+    <div id="modeGrid"></div>
    </div>
   </div>
  </section>
@@ -273,9 +296,9 @@ nav button[aria-current=true]{background:#f1e7d0;color:#14110f}
     <p class="note" id="qzS"></p>
    </div>
    <div class="tips" id="tipsBox"></div>
-   <div class="plan">
-    <h2>Geführte 30-Minuten-Einheit</h2>
-    <p class="lead">Vier Übungen hintereinander – die App startet automatisch die nächste und zeigt dir am Ende alle Ergebnisse.</p>
+   <div class="plan week">
+    <h2>Wochenplan</h2>
+    <p class="lead">Jeden Tag ein anderer Schwerpunkt, dazu ein Pausentag. So trainierst du alles, ohne dich zu verzetteln. Der heutige Tag ist markiert.</p>
     <div class="steps" id="planBox"></div>
    </div>
   </div>
@@ -479,7 +502,60 @@ MODES.lad={...MODES.co,name:'Finish-Leiter',tr:'Finishen unter Druck',desc:'Der 
  view(g){const s=g.st;return`<div class="lab">Versuch ${Math.min(s.n+1,10)} von 10 · Leiter bei ${s.t}</div><div class="big">${s.rem}</div><p class="tgt">${coText(s.rem,this.left(g))}</p>
   <div class="figs">${fig('Aufnahme',Math.min(s.a,3)+' / 3')}${fig('Gecheckt',s.ok+' / '+s.n)}${fig('Höchstes Finish',s.best||'–')}</div>`},
  result(g){const s=g.st;return{key:'lad-'+g.o.s,label:'Finish-Leiter ab '+g.o.s,v:s.best,unit:'höchstes Finish',hi:1,txt:`${s.ok} von 10 gecheckt · Leiter zuletzt bei ${s.cur}`}}};
-const ORDERM=['x01','atc','sc','bob','dd','co','lad'];
+MODES.sh={name:'Shanghai',tr:'Ein Segment komplett',desc:'Pro Runde drei Darts auf die Rundenzahl. Single, Double und Triple zählen ihren Wert. Alle drei in einer Runde ist ein „Shanghai“.',
+ opts:[{id:'R',l:'Runden',ch:[[7,'1 bis 7'],[20,'1 bis 20']],d:7}],sub:o=>'Zahlen 1 bis '+o.R,
+ init:()=>({r:0,pts:0,hits:0,darts:0,rm:[],rp:0,shg:0,log:[]}),
+ tgt:g=>g.st.r<g.o.R?{n:g.st.r+1,m:0}:null,
+ dart(g,h){const s=g.st,t=s.r+1;s.darts++;if(h.n===t&&h.m){s.hits++;s.pts+=val(h);s.rp+=val(h);s.rm.push(h.m)}
+  if(g.visit.length<3)return'cont';if([1,2,3].every(m=>s.rm.includes(m))){s.shg++;g.msg='Shanghai!'}
+  s.log.push(s.rp);s.rp=0;s.rm=[];s.r++;return s.r>=g.o.R?'over':'visit'},
+ view(g){const s=g.st;return`<div class="lab">Runde ${Math.min(s.r+1,g.o.R)} von ${g.o.R} · Ziel</div><div class="big">${Math.min(s.r+1,g.o.R)}</div><p class="tgt">Single, Double und Triple – alles zählt</p>
+  <div class="figs">${fig('Punkte',s.pts)}${fig('Trefferquote',pct(s.hits,s.darts))}${fig('Shanghais',s.shg)}</div>`},
+ hist:g=>g.st.log.map((p,i)=>`<span class="${p?'':'b'}">${i+1}: ${p}</span>`).join(''),
+ min:o=>o.R==20?8:3,
+ result(g){const s=g.st;return{key:'sh-'+g.o.R,label:'Shanghai 1–'+g.o.R,v:s.pts,unit:'Punkte',hi:1,txt:`Trefferquote ${pct(s.hits,s.darts)}`+(s.shg?` · ${s.shg} Shanghai`:'')}}};
+const HI=[{n:20,l:'20'},{n:16,l:'16'},{m:2,l:'Ein Doppel'},{n:19,l:'19'},{m:3,l:'Ein Triple'},{n:18,l:'18'},{n:25,l:'Bull'}];
+MODES.hi={name:'Halve-It',tr:'Treffen unter Druck',desc:'Sieben Ziele: 20, 16, ein Doppel, 19, ein Triple, 18, Bull. Treffer bringen Punkte – triffst du in einer Runde gar nicht, wird dein Punktestand halbiert.',
+ opts:[],sub:()=>'Start mit 40 Punkten',
+ init:()=>({r:0,sc:40,rh:0,rp:0,hits:0,darts:0,log:[]}),
+ tgt(g){const x=HI[g.st.r];return!x||x.m?null:{n:x.n,m:0}},
+ dart(g,h){const s=g.st,x=HI[s.r];s.darts++;const ok=h.m&&(x.m?h.m===x.m:h.n===x.n);if(ok){s.rh++;s.hits++;s.rp+=val(h)}
+  if(g.visit.length<3)return'cont';
+  if(s.rh){s.sc+=s.rp;g.msg='+'+s.rp}else{s.sc=Math.ceil(s.sc/2);g.msg='Halbiert!'}
+  s.log.push(s.rh?s.rp:-1);s.rh=0;s.rp=0;s.r++;return s.r>=HI.length?'over':'visit'},
+ view(g){const s=g.st,x=HI[s.r];return`<div class="lab">Runde ${Math.min(s.r+1,7)} von 7 · Punkte ${s.sc}</div><div class="big">${x?x.l:'Fertig'}</div><p class="tgt">${s.r<6?'Danach: '+HI.slice(s.r+1,s.r+3).map(y=>y.l).join(' · '):'Letzte Runde'}</p>
+  <div class="figs">${fig('Punkte',s.sc)}${fig('Trefferquote',pct(s.hits,s.darts))}</div>`},
+ hist:g=>g.st.log.map((p,i)=>`<span class="${p<0?'b':''}">${HI[i].l}: ${p<0?'½':'+'+p}</span>`).join(''),
+ min:()=>3,
+ result(g){const s=g.st;return{key:'hi',label:'Halve-It',v:s.sc,unit:'Punkte',hi:1,txt:`Trefferquote ${pct(s.hits,s.darts)} · ${s.log.filter(p=>p<0).length}× halbiert`}}};
+const CT=[20,19,18,17,16,15,25];
+MODES.ct={name:'Cricket-Triples',tr:'Triples & Bull',desc:'Die Cricket-Zahlen 20 bis 15 und Bull, je drei Darts. Gezählt werden Marks: Single 1, Double 2, Triple 3. Ergebnis ist der Cricket-Standardwert „Marks pro Runde“.',
+ opts:[{id:'p',l:'Durchgänge',ch:[[1,'1 × (7 Runden)'],[2,'2 × (14 Runden)']],d:1}],sub:o=>o.p==2?'14 Runden':'7 Runden',
+ init:()=>({r:0,mk:0,tr:0,darts:0,rk:0,log:[]}),
+ tgt:g=>{const t=CT[g.st.r%7];return g.st.r<7*g.o.p?{n:t,m:t===25?2:3}:null},
+ dart(g,h){const s=g.st,t=CT[s.r%7];s.darts++;if(h.n===t&&h.m){s.mk+=h.m;s.rk+=h.m;if(h.m===(t===25?2:3))s.tr++}
+  if(g.visit.length<3)return'cont';if(s.rk>=9)g.msg='White Horse!';else if(s.rk>=5)g.msg=s.rk+' Marks';
+  s.log.push(s.rk);s.rk=0;s.r++;return s.r>=7*g.o.p?'over':'visit'},
+ view(g){const s=g.st,R=7*g.o.p;return`<div class="lab">Runde ${Math.min(s.r+1,R)} von ${R} · Ziel</div><div class="big">${s.r<R?(CT[s.r%7]===25?'Bull':'T'+CT[s.r%7]):'Fertig'}</div><p class="tgt">Marks pro Runde: ${fmt(s.r?s.mk/s.r:0)}</p>
+  <div class="figs">${fig('Marks',s.mk)}${fig('Triple-Quote',pct(s.tr,s.darts))}</div>`},
+ hist:g=>g.st.log.map((k,i)=>`<span class="${k?'':'b'}">${CT[i%7]===25?'B':CT[i%7]}: ${k}</span>`).join(''),
+ min:o=>o.p==2?6:3,
+ result(g){const s=g.st,R=7*g.o.p;return{key:'ct-'+g.o.p,label:'Cricket-Triples · '+R+' Runden',v:Math.round(s.mk/R*100)/100,unit:'Marks pro Runde',hi:1,txt:`${s.mk} Marks · Triple-Quote ${pct(s.tr,s.darts)}`}}};
+MODES.cu={name:'Highscore',tr:'Lockeres Scoring',desc:'Wirf so viele Punkte wie möglich, egal wohin. Gut zum Aufwärmen und um den Rhythmus zu finden.',
+ opts:[{id:'n',l:'Aufnahmen',ch:[[8,'8'],[16,'16']],d:8}],sub:o=>o.n+' Aufnahmen',
+ init:()=>({v:0,pts:0,vp:0,best:0,darts:0,ton:0,log:[]}),
+ tgt:()=>({n:20,m:3}),
+ dart(g,h){const s=g.st;s.darts++;s.pts+=val(h);s.vp+=val(h);if(g.visit.length<3)return'cont';
+  s.v++;s.best=Math.max(s.best,s.vp);if(s.vp>=100){s.ton++;g.msg=s.vp===180?'180!':'Ton!'}s.log.push(s.vp);s.vp=0;return s.v>=g.o.n?'over':'visit'},
+ view(g){const s=g.st;return`<div class="lab">Aufnahme ${Math.min(s.v+1,g.o.n)} von ${g.o.n} · Gesamt</div><div class="big">${s.pts}</div><p class="tgt">Ø ${fmt(s.darts?s.pts/s.darts*3:0)} pro Aufnahme</p>
+  <div class="figs">${fig('Beste Aufnahme',s.best)}${fig('100+',s.ton)}</div>`},
+ hist:g=>g.st.log.map(p=>`<span>${p}</span>`).join(''),
+ min:o=>o.n==16?6:3,
+ result(g){const s=g.st;return{key:'cu-'+g.o.n,label:'Highscore · '+g.o.n+' Aufnahmen',v:s.pts,unit:'Punkte',hi:1,txt:`Ø ${fmt(s.pts/s.darts*3)} pro Aufnahme · ${s.ton}× 100+`}}};
+const MINS={x01:o=>o.start==301?4:6,atc:()=>5,sc:()=>4,bob:()=>8,dd:()=>4,co:()=>8,lad:()=>8};
+for(const k in MINS)MODES[k].min=MINS[k];
+const CATS=[['Treffsicherheit & Aufwärmen',['atc','sh','hi','ct']],['Scoring',['sc','cu']],['Doppel & Finish',['bob','dd','co','lad']],['Match',['x01']]];
+const ORDERM=CATS.flatMap(c=>c[1]);
 
 /* app state */
 let view='home',G=null,hist=[],mult=1,lastSaved=null;
@@ -495,17 +571,18 @@ function show(v){view=v;awake(v==='game');document.querySelectorAll('.view').for
 
 /* home */
 function renderHome(){
- $('#modeGrid').innerHTML=ORDERM.map(t=>{const M=MODES[t],o=prefOpts(t);
-  return`<article class="mode"><p class="tr">Trainiert: ${M.tr}</p><h3>${M.name}</h3><p>${M.desc}</p>
+ renderPlan();
+ $('#modeGrid').innerHTML=CATS.map(([c,ts])=>`<h3 class="cat">${c}</h3><div class="grid">`+ts.map(t=>{const M=MODES[t],o=prefOpts(t);
+  return`<article class="mode"><div class="meta"><p class="tr">Trainiert: ${M.tr}</p><span class="min">ca. ${M.min(o)} Min</span></div><h3>${M.name}</h3><p>${M.desc}</p>
   ${M.opts.map(x=>`<div class="opt"><span>${x.l}</span>${x.ch.map(([v,l])=>`<button class="chip" data-t="${t}" data-o="${x.id}" data-val="${v}" aria-pressed="${String(o[x.id])===String(v)}">${l}</button>`).join('')}</div>`).join('')}
-  <button class="btn" data-start="${t}">Starten</button></article>`}).join('');
+  <button class="btn" data-start="${t}">Starten</button></article>`}).join('')+'</div>').join('');
  const r=recommend();
- $('#reco').innerHTML=`<small>Heute empfohlen</small><b>${MODES[r.t].name}</b><p>${r.why}</p><div class="row"><button class="btn" data-start="${r.t}">Los geht's</button><button class="btn ghost" data-routine="1">30-Min-Einheit starten</button></div>`;
+ $('#reco').innerHTML=`<small>Heute empfohlen</small><b>${MODES[r.t].name}</b><p>${r.why}</p><div class="row"><button class="btn" data-start="${r.t}">Los geht's</button><button class="btn ghost" data-routine="1">Plan starten · ${planPref().d} Min</button></div>`;
 }
 function recommend(){
  const S=store.sessions,last={};for(const s of S)last[s.type]=Math.max(last[s.type]||0,s.date);
  const never=ORDERM.find(t=>!last[t]);
- const why={x01:'Ein ganzes Leg zeigt, wo du stehst: Average, First 9 und Doppelquote in einem.',atc:'Wärmt auf und trainiert jedes Segment der Scheibe.',bob:'Doppel entscheiden Legs. Bob\'s 27 zeigt gnadenlos, welche dir fehlen.',co:'Feste Finish-Wege sparen am Board Zeit und Nerven.',dd:'Trainiert gezielt die Doppel, die dir am meisten fehlen.',lad:'Druck wie im echten Spiel: jede Zahl eine neue Aufgabe.',sc:'Konstantes Scoring auf die T20 ist das Fundament für jeden Average.'};
+ const why={x01:'Ein ganzes Leg zeigt, wo du stehst: Average, First 9 und Doppelquote in einem.',atc:'Wärmt auf und trainiert jedes Segment der Scheibe.',bob:'Doppel entscheiden Legs. Bob\'s 27 zeigt gnadenlos, welche dir fehlen.',co:'Feste Finish-Wege sparen am Board Zeit und Nerven.',dd:'Trainiert gezielt die Doppel, die dir am meisten fehlen.',lad:'Druck wie im echten Spiel: jede Zahl eine neue Aufgabe.',sh:'Trainiert ein Segment komplett – Single, Double und Triple.',hi:'Bringt Druck ins Training: eine leere Runde halbiert alles.',ct:'Triples und Bull sind der Kern jedes guten Scorings.',cu:'Locker warm werfen und den Rhythmus finden.',sc:'Konstantes Scoring auf die T20 ist das Fundament für jeden Average.'};
  if(!S.length)return{t:'atc',why:'Starte mit Around the Clock zum Aufwärmen – danach Scoring auf die T20.'};
  const A=dblAgg(),w=weakDoubles(1)[0];
  if(w&&A[w][1]/A[w][0]<.2&&Date.now()-(last.dd||0)>2*864e5)return{t:'dd',why:`Deine Quote auf ${dName(w)} liegt bei ${pct(A[w][1],A[w][0])}. Der Doppel-Drill nimmt sich genau deine Schwachstellen vor.`};
@@ -514,9 +591,38 @@ function recommend(){
 }
 
 /* game */
-const ROUT=[['atc',{v:'S'},'Around the Clock','Aufwärmen, Rhythmus finden, jedes Segment einmal treffen.'],['sc',{t:'T20'},'Scoring T20','Zehn Aufnahmen. Achte auf die Gruppierung, nicht auf einzelne 180er.'],['bob',{},"Bob's 27",'Nur Doppel – hier zeigt sich, welche du üben musst.'],['co',{r:'41-80'},'Checkout 41–80','Zehn Finishes. Sprich die Wege beim Werfen leise mit.']];
+const FOC={me:['Für dich','Startet mit Aufwärmen, nimmt dann deine Schwachstellen und was du am längsten nicht trainiert hast.'],
+ bal:['Ausgewogen','Von allem etwas: Treffsicherheit, Scoring, Doppel und Finish.'],
+ sco:['Scoring','Punkte machen: T20, T19, Triples und ganze Legs.'],
+ dbl:['Doppel & Finish','Doppel treffen und Finish-Wege sicher spielen.'],
+ acc:['Treffsicherheit','Jedes Segment treffen: Around the Clock, Shanghai, Triples.'],
+ mat:['Match-Praxis','Wie im Wettkampf: viele Legs 501 und Finishes unter Druck.']};
+const POOL={bal:[['atc',{v:'S'}],['sc',{t:'T20'}],['bob',{}],['co',{r:'41-80'}],['x01',{start:501,out:'d'}],['sh',{R:7}],['hi',{}],['dd',{f:'w'}],['lad',{s:81}],['ct',{p:1}],['sc',{t:'T19'}],['co',{r:'81-120'}]],
+ sco:[['cu',{n:8}],['sc',{t:'T20'}],['sc',{t:'T19'}],['ct',{p:1}],['x01',{start:501,out:'d'}],['sc',{t:'T18'}],['cu',{n:16}],['sc',{t:'T20'}],['ct',{p:2}],['sc',{t:'B'}]],
+ dbl:[['atc',{v:'D'}],['bob',{}],['dd',{f:'w'}],['co',{r:'2-40'}],['co',{r:'41-80'}],['lad',{s:61}],['dd',{f:'p'}],['co',{r:'81-120'}],['lad',{s:121}],['co',{r:'121-170'}]],
+ acc:[['atc',{v:'S'}],['sh',{R:7}],['hi',{}],['atc',{v:'T'}],['ct',{p:1}],['sc',{t:'B'}],['sh',{R:20}],['atc',{v:'D'}],['ct',{p:2}],['hi',{}]],
+ mat:[['cu',{n:8}],['x01',{start:501,out:'d'}],['x01',{start:501,out:'d'}],['co',{r:'41-80'}],['x01',{start:501,out:'d'}],['lad',{s:121}],['x01',{start:501,out:'d'}],['co',{r:'81-120'}],['x01',{start:301,out:'d'}]]};
+const DUR=[10,20,30,45,60];
+const WEEK=[['Montag','sco',20],['Dienstag','dbl',20],['Mittwoch','acc',10],['Donnerstag','mat',30],['Freitag','dbl',20],['Samstag','bal',45],['Sonntag',null,0]];
+const stepMin=st=>MODES[st[0]].min({...prefOpts(st[0]),...st[1]});
+const stepName=st=>{const M=MODES[st[0]];return[M.name,M.sub({...prefOpts(st[0]),...st[1]})]};
+function poolFor(f){if(f!=='me')return POOL[f];const P=[['atc',{v:'S'}]],A=dblAgg(),w=weakDoubles(1)[0];
+ if(w&&A[w][1]/A[w][0]<.3)P.push(['dd',{f:'w'}]);
+ const co=store.sessions.filter(s=>s.type==='co').slice(-3);if(co.length&&co.reduce((a,s)=>a+s.v,0)/co.length<40)P.push(['co',{r:'41-80'}]);
+ const last={};for(const s of store.sessions)last[s.type]=Math.max(last[s.type]||0,s.date);
+ return P.concat(POOL.bal.slice(1).filter(x=>!P.some(y=>y[0]===x[0])).sort((a,b)=>(last[a[0]]||0)-(last[b[0]]||0)))}
+function buildPlan(f,d){const P=poolFor(f),out=[];let t=0;
+ for(let k=0;k<3&&t<d-1;k++)for(const st of P){if(t>=d-1)break;const m=stepMin(st);if(t+m<=d+1&&!(out.length&&out.at(-1)===st)){out.push(st);t+=m}}
+ return{steps:out,t}}
+function planPref(){const w=WEEK[(new Date().getDay()+6)%7];return{f:store.prefs.pf||'me',d:store.prefs.pd||(w[2]||20)}}
+function renderPlan(){const{f,d}=planPref(),P=buildPlan(f,d);
+ $('#planUI').innerHTML=`<div><div class="opt"><span>Zeit</span>${DUR.map(x=>`<button class="chip" data-pd="${x}" aria-pressed="${x===d}">${x} Min</button>`).join('')}</div>
+  <div class="opt"><span>Schwerpunkt</span>${Object.entries(FOC).map(([k,v])=>`<button class="chip" data-pf="${k}" aria-pressed="${k===f}">${v[0]}</button>`).join('')}</div>
+  <p class="fdesc">${FOC[f][1]}</p></div>
+  <div><ol class="pl">${P.steps.map(st=>{const[n,sub]=stepName(st);return`<li><span><b>${esc(n)}</b><small>${esc(sub)}</small></span><em>${stepMin(st)} Min</em></li>`}).join('')}</ol>
+  <div class="ptot"><div><strong>ca. ${P.t} Min</strong> · ${P.steps.length} Übungen</div><button class="btn" data-routine="1">Plan starten</button></div></div>`}
 let RT=null;
-function startRoutine(){RT={i:0,ids:[]};start(ROUT[0][0],ROUT[0][1])}
+function startRoutine(f,d){const pp=planPref(),P=buildPlan(f||pp.f,d||pp.d);if(!P.steps.length)return;RT={i:0,ids:[],steps:P.steps};start(P.steps[0][0],P.steps[0][1])}
 function start(t,ov){const o={...prefOpts(t),...(ov||{})};G={type:t,o,st:null,visit:[],marks:[],dl:[],closed:false,over:false,msg:''};G.st=MODES[t].init.call(MODES[t],o);hist=[];lastSaved=null;mult=1;show('game')}
 function throwDart(h,mk,real){
  if(!G||G.over)return;
@@ -536,7 +642,7 @@ function undo(){if(!hist.length)return;G=JSON.parse(hist.pop());renderGame()}
 function renderGame(){
  if(!G)return show('home');
  const M=MODES[G.type];
- $('#gTitle').innerHTML=`${M.name}<small>${RT?`Einheit ${RT.i+1}/${ROUT.length} · `:''}${esc(M.sub(G.o))}</small>`;
+ $('#gTitle').innerHTML=`${M.name}<small>${RT?`Plan ${RT.i+1}/${RT.steps.length} · `:''}${esc(M.sub(G.o))}</small>`;
  $('#gScore').innerHTML=M.view.call(M,G)+`<p class="msg">${esc(G.msg)}</p>`;
  const kp=store.prefs.input==='keys';
  $('#inToggle').textContent=kp?'Scheibe':'Tasten';$('#voice').setAttribute('aria-pressed',!!store.prefs.voice);
@@ -583,17 +689,17 @@ function finish(){
  const s={id:Date.now()+''+Math.random().toString(36).slice(2,6),type:G.type,date:Date.now(),...r,dbl:a.dbl,sp:a.sp};
  store.sessions.push(s);save();lastSaved=s.id;if(RT)RT.ids.push(s.id);
  const tips=coach(G,r,a,prev),d1=v=>fmt(v,Number.isInteger(v)?0:1);
- const last=RT&&RT.i===ROUT.length-1,nxt=RT&&!last?ROUT[RT.i+1]:null;
+ const last=RT&&RT.i===RT.steps.length-1,nxt=RT&&!last?RT.steps[RT.i+1]:null;
  const rl=last?`<ul class="rl">${RT.ids.map(id=>store.sessions.find(x=>x.id===id)).filter(Boolean).map(x=>`<li><span>${esc(x.label)}</span><b>${d1(x.v)} ${esc(x.unit)}</b></li>`).join('')}</ul>`:'';
  const o=$('#over');o.hidden=false;
- o.innerHTML=`<div class="card" role="dialog" aria-modal="true" aria-labelledby="ovT"><h2 id="ovT">${last?'Einheit geschafft!':esc(r.label)}</h2>
-  ${last?`<p>Alle ${ROUT.length} Übungen erledigt. Deine Ergebnisse:</p>${rl}`:''}
+ o.innerHTML=`<div class="card" role="dialog" aria-modal="true" aria-labelledby="ovT"><h2 id="ovT">${last?'Plan geschafft!':esc(r.label)}</h2>
+  ${last?`<p>Alle ${RT.steps.length} Übungen erledigt. Deine Ergebnisse:</p>${rl}`:''}
   <div class="big">${d1(r.v)}</div><div class="unit">${esc(r.unit)}${last?' · '+esc(r.label):''}</div>
   ${isPb&&prev.length?'<div class="pb">Neuer Bestwert!</div>':prev.length?`<p>Bestwert: ${d1(pb)}</p>`:'<p>Erste Einheit in diesem Modus – das ist dein Startwert.</p>'}
   <p>${esc(r.txt)}</p>
   ${a.pos.length>=3?`<div class="ovb">${boardSVG('')}</div>`:''}
   ${tips.map(x=>`<div class="coach"><b>${esc(x.h)}</b><p>${x.t}</p></div>`).join('')}
-  <div class="row">${nxt?`<button class="btn" id="ovNext">Weiter: ${esc(nxt[2])} (${RT.i+2}/${ROUT.length})</button>`:last?'':'<button class="btn" id="ovAgain">Nochmal</button>'}<button class="btn ${last?'':'alt'}" id="ovHome">${RT&&!last?'Einheit beenden':'Übersicht'}</button><button class="btn alt" id="ovUndo">Letzten Dart zurück</button></div></div>`;
+  <div class="row">${nxt?`<button class="btn" id="ovNext">Weiter: ${esc(stepName(nxt).join(' · '))} (${RT.i+2}/${RT.steps.length})</button>`:last?'':'<button class="btn" id="ovAgain">Nochmal</button>'}<button class="btn ${last?'':'alt'}" id="ovHome">${RT&&!last?'Plan beenden':'Übersicht'}</button><button class="btn alt" id="ovUndo">Letzten Dart zurück</button></div></div>`;
  const mk=o.querySelector('.ovb .mk');if(mk)mk.innerHTML=a.pos.map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="10"/>`).join('');
  o.querySelector('.btn').focus();
 }
@@ -695,7 +801,7 @@ function qzDraw(){$('#qzR').innerHTML='<span>Bereich</span>'+[['41-100','41–10
 function qzAnswer(ok){const W=new Set(store.prefs.qw||[]);QZ.all++;if(ok){QZ.ok++;W.delete(QZ.n)}else W.add(QZ.n);store.prefs.qw=[...W].slice(-40);save();qzPick()}
 function renderTips(){
  $('#tipsBox').innerHTML=TIPS.map(([t,l])=>`<div class="tip"><h3>${t}</h3><ul>${l.map(x=>`<li>${x}</li>`).join('')}</ul></div>`).join('');
- $('#planBox').innerHTML=ROUT.map((x,i)=>`<div class="step"><b>${i+1}.</b><p><strong>${x[2]}</strong> – ${x[3]}</p></div>`).join('')+'<button class="btn" data-routine="1">Einheit starten</button>';
+ const td=(new Date().getDay()+6)%7,tw=WEEK[td];$('#planBox').innerHTML=WEEK.map(([day,f,d],i)=>`<div class="step${i===td?' today':''}"><b>${day.slice(0,2)}</b><p><strong>${f?FOC[f][0]+' · '+d+' Min':'Pause'}</strong> – ${f?FOC[f][1]:'Muskeln und Kopf erholen sich. Wer will, macht 10 Minuten Treffsicherheit.'}</p></div>`).join('')+(tw[1]?`<button class="btn" data-week="1">Heutigen Plan starten (${FOC[tw[1]][0]}, ${tw[2]} Min)</button>`:'<button class="btn" data-week="1">Trotzdem 10 Min Treffsicherheit</button>');
  calc();qzPick();
 }
 function calc(){const n=Math.round(+$('#calcIn').value),o=$('#calcOut');
@@ -712,9 +818,12 @@ document.addEventListener('click',e=>{
  if(b.dataset.v2)return show(b.dataset.v2);
  if(b.dataset.start){RT=null;return start(b.dataset.start)}
  if(b.dataset.routine)return startRoutine();
+ if(b.dataset.week){const w=WEEK[(new Date().getDay()+6)%7];return startRoutine(w[1]||'acc',w[2]||10)}
+ if(b.dataset.pd){store.prefs.pd=+b.dataset.pd;save();return renderHome()}
+ if(b.dataset.pf){store.prefs.pf=b.dataset.pf;save();return renderHome()}
  if(b.dataset.o){const t=b.dataset.t,x=MODES[t].opts.find(x=>x.id===b.dataset.o),v=x.ch.find(c=>String(c[0])===b.dataset.val)[0];
   store.prefs.o=store.prefs.o||{};store.prefs.o[t]={...(store.prefs.o[t]||{}),[x.id]:v};save();
-  b.parentNode.querySelectorAll('.chip').forEach(c=>c.setAttribute('aria-pressed',c===b));return}
+  b.parentNode.querySelectorAll('.chip').forEach(c=>c.setAttribute('aria-pressed',c===b));const mn=b.closest('.mode').querySelector('.min');if(mn)mn.textContent='ca. '+MODES[t].min(prefOpts(t))+' Min';renderPlan();return}
  if(b.dataset.qr){QZ.r=b.dataset.qr;return qzPick()}
  if(b.dataset.mult){mult=+b.dataset.mult;renderGame();return}
  if(b.dataset.k){const n=+b.dataset.k;const m=n?mult:0;mult=1;throwDart({m,n:n||0});return}
@@ -729,7 +838,7 @@ document.addEventListener('click',e=>{
    b.classList.remove('warn');b.textContent='Beenden';G=null;RT=null;return show('home');
   case'ovAgain':closeOver();return start(G.type);
   case'ovHome':closeOver();G=null;RT=null;return show('home');
-  case'ovNext':closeOver();RT.i++;return start(ROUT[RT.i][0],ROUT[RT.i][1]);
+  case'ovNext':closeOver();RT.i++;return start(RT.steps[RT.i][0],RT.steps[RT.i][1]);
   case'ovUndo':closeOver();store.sessions=store.sessions.filter(s=>s.id!==lastSaved);if(RT)RT.ids=RT.ids.filter(x=>x!==lastSaved);save();return undo();
   case'qzShow':QZ.open=true;return qzDraw();
   case'qzSkip':return qzPick();
@@ -765,7 +874,7 @@ document.addEventListener('keydown',e=>{if(view!=='game'||!G)return;if((e.ctrlKe
 /* boot */
 $('#heroBoard').innerHTML=boardSVG('');
 renderTips();
-function boot(d){RT=d&&d.RT||null;if(d&&d.G){G=d.G;hist=d.hist||[];show(d.G.over?'home':'game')}else show(d&&d.view||'home')}
+function boot(d){RT=d&&d.RT&&d.RT.steps?d.RT:null;if(d&&d.G){G=d.G;hist=d.hist||[];show(d.G.over?'home':'game')}else show(d&&d.view||'home')}
 window.claude?.hot?.snapshot?.(()=>({view,G:G&&!G.over?G:null,hist:G&&!G.over?hist.slice(-40):[],RT}));
 window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data??{});
 if('serviceWorker' in navigator&&location.protocol==='https:'&&!window.claude){navigator.serviceWorker.register('sw.js').catch(()=>{})}

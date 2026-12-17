@@ -2,12 +2,16 @@
 
 Eine Trainings-App für Steeldarts – eine einzige HTML-Datei, läuft in jedem Browser und offline als installierbare Web-App.
 
-## Trainingsspiele
+## Trainingsplan
+Zeit wählen (10, 20, 30, 45 oder 60 Minuten) und Schwerpunkt (Für dich, Ausgewogen, Scoring, Doppel & Finish, Treffsicherheit, Match-Praxis) – die App stellt die Übungen zusammen und startet sie nacheinander. Unter „Wissen“ gibt es einen Wochenplan mit wechselnden Schwerpunkten.
+
+## Übungen
 - **X01 solo** (301/501, Double oder Single Out): Average, First 9, Doppelquote, Finish-Vorschläge
 - **Around the Clock** (ganzes Segment, nur Doppel oder nur Triple): 1–20 + Bull, gezählt werden die Darts
 - **Bob's 27**: Doppeltraining D1 bis Bull
 - **Checkout-Training**: 10 zufällige Finishes im gewählten Bereich, je 3 Aufnahmen
 - **Scoring**: 10 Aufnahmen auf T20, T19, T18 oder Bull – Punkte pro Aufnahme und Trefferquoten
+- **Shanghai** (1–7 oder 1–20), **Halve-It**, **Cricket-Triples** (Marks pro Runde), **Highscore** (8 oder 16 Aufnahmen)
 - **Doppel-Drill**: 10 Runden auf deine schwächsten Doppel (aus der Statistik), Profi-Doppel oder zufällige
 - **Finish-Leiter (121)**: geschafft → +1, nicht geschafft → −1, zehn Versuche
 
