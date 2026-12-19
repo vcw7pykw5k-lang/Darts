@@ -256,6 +256,7 @@ nav button[aria-current=true]{background:#f1e7d0;color:#14110f}
     <div>
      <h1>Trainiere gezielt, miss deinen Fortschritt</h1>
      <p>Stell dir einen Trainingsplan nach deiner Zeit zusammen oder wähle eine einzelne Übung. Du tippst deine Darts auf der Scheibe an, die App rechnet mit, schlägt Finish-Wege vor und speichert jede Einheit.</p>
+     <div class="reco" id="resume" hidden style="margin-bottom:12px;border-color:var(--gold)"></div>
      <div class="reco" id="reco"></div>
     </div>
     <div class="art" id="heroBoard"></div>
@@ -351,7 +352,48 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 /* storage */
 function load(){try{const d=JSON.parse(localStorage.getItem(KEY));if(d&&Array.isArray(d.sessions))return d}catch(e){}return{sessions:[],prefs:{}}}
 let store=load();store.prefs=store.prefs||{};
-function save(){try{localStorage.setItem(KEY,JSON.stringify(store))}catch(e){}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(store))}catch(e){}if(CL)cw('prefs',{p:store.prefs})}
+/* durable storage in the viewer's Claude account (db capability), localStorage stays as a fast local copy */
+let CL=null,SYNC='wait';const CQ={};
+function cw(id,data){if(!CL)return;(CQ[id]=CQ[id]||{}).d=data;cpump(id)}
+async function cpump(id){const q=CQ[id];if(q.busy)return;q.busy=1;
+ while(q.d!==undefined){const d=q.d;q.d=undefined;
+  for(let k=0;k<2;k++){try{if(d===null)await CL.col.doc(id).delete();else await CL.col.doc(id).set(d);break}
+   catch(e){const c=e&&e.code;if(c==='quota_exceeded'){SYNC='full';break}if(c==='invalid_argument'||c==='revoked'||c==='not_granted'){SYNC='local';CL=null;q.busy=0;return}await new Promise(r=>setTimeout(r,800+Math.random()*1200))}}}
+ q.busy=0}
+const cloudPut=x=>cw('s_'+x.id,x),cloudDel=id=>cw('s_'+id,null);
+function cleanPrefs(p){const o={};if(!p||typeof p!=='object')return o;
+ if(p.input==='keys'||p.input==='board')o.input=p.input;if(typeof p.voice==='boolean')o.voice=p.voice;
+ if(isFinite(p.goal))o.goal=+p.goal;if(DUR.includes(+p.pd))o.pd=+p.pd;if(FOC[p.pf])o.pf=p.pf;
+ if(Array.isArray(p.qw))o.qw=p.qw.filter(n=>Number.isInteger(n)&&n>1&&n<=170).slice(-40);
+ if(p.o&&typeof p.o==='object'){o.o={};for(const t in p.o)if(MODES[t]&&p.o[t]&&typeof p.o[t]==='object'){o.o[t]={};for(const x of MODES[t].opts){const v=p.o[t][x.id];if(x.ch.some(c=>c[0]===v))o.o[t][x.id]=v}}}
+ return o}
+const timeout=(pr,ms)=>Promise.race([pr,new Promise((_,j)=>setTimeout(()=>j({code:'timeout'}),ms))]);
+async function cloudInit(){
+ try{const C=window.claude;if(!C||!C.use){SYNC='local';return syncUI()}
+  const[db,us]=await Promise.all([C.use('db'),C.use('user')]);const uid=us&&await us.id();
+  if(!db||!uid){SYNC='local';return syncUI()}
+  const col=db.collection('data/users/'+uid),snap=await timeout(col.get(),15000);
+  const remote=[];let rp=null,rc=null;
+  for(const d of snap.docs){const x=d.data();if(d.id==='prefs')rp=x&&x.p;else if(d.id==='cur')rc=x;else if(d.id.startsWith('s_')){const c=cleanSession(x);if(c)remote.push(c)}}
+  const ids=new Set(store.sessions.map(x=>x.id)),rids=new Set(remote.map(x=>x.id)),gone=new Set(store.gone||[]);
+  const add=remote.filter(x=>!ids.has(x.id)&&!gone.has(x.id)),up=store.sessions.filter(x=>!rids.has(x.id));
+  store.sessions=store.sessions.concat(add).sort((a,b)=>a.date-b.date);
+  if(rp)store.prefs={...store.prefs,...cleanPrefs(rp)};
+  CL={col};SYNC='cloud';
+  for(const id of gone)if(rids.has(id))cloudDel(id);store.gone=[];
+  save();for(const x of up)cloudPut(x);
+  if(!loadCur()&&rc&&typeof rc.j==='string'){try{localStorage.setItem(KEY+'.cur',rc.j)}catch(e){}RES=parseCur(rc.j)}
+  if(view!=='game')show(view);else syncUI();
+ }catch(e){SYNC='local';syncUI()}}
+function syncUI(){const el=$('#syncNote');if(el)el.textContent=syncTxt()}
+function syncTxt(){return SYNC==='cloud'?'Gespeichert in deinem Claude-Konto – bleibt erhalten und ist auf all deinen Geräten verfügbar.':SYNC==='wait'?'Verbinde mit deinem Claude-Konto …':SYNC==='full'?'Der Speicher im Konto ist voll – neue Einheiten liegen nur auf diesem Gerät.':'Nur auf diesem Gerät gespeichert (nicht mit deinem Claude-Konto verbunden). Sichere deine Daten unten per „Daten kopieren“.'}
+/* unfinished exercise, so it survives closing the app */
+let RES=null;
+function parseCur(j){try{const d=JSON.parse(j);return d&&d.G&&MODES[d.G.type]&&!d.G.over?d:null}catch(e){return null}}
+function loadCur(){try{const j=localStorage.getItem(KEY+'.cur');RES=j?parseCur(j):null}catch(e){RES=null}return RES}
+function saveCur(cloud){const j=G&&!G.over?JSON.stringify({G,RT,t:Date.now()}):null;try{j?localStorage.setItem(KEY+'.cur',j):localStorage.removeItem(KEY+'.cur')}catch(e){}
+ if(cloud||!j)cw('cur',j?{j}:null)}
 
 /* checkout table: CO[d][n] = fewest-dart finish with at most d darts */
 const DP=[16,20,8,18,12,10,4,14,6,2,19,17,15,13,11,9,7,5,3,1];
@@ -576,6 +618,8 @@ function renderHome(){
   return`<article class="mode"><div class="meta"><p class="tr">Trainiert: ${M.tr}</p><span class="min">ca. ${M.min(o)} Min</span></div><h3>${M.name}</h3><p>${M.desc}</p>
   ${M.opts.map(x=>`<div class="opt"><span>${x.l}</span>${x.ch.map(([v,l])=>`<button class="chip" data-t="${t}" data-o="${x.id}" data-val="${v}" aria-pressed="${String(o[x.id])===String(v)}">${l}</button>`).join('')}</div>`).join('')}
   <button class="btn" data-start="${t}">Starten</button></article>`}).join('')+'</div>').join('');
+ const rs=$('#resume');rs.hidden=!RES;if(RES){const M=MODES[RES.G.type],n=(RES.G.dl||[]).length;
+  rs.innerHTML=`<small>Nicht beendet</small><b>${esc(M.name)}</b><p>${esc(M.sub(RES.G.o))} · ${n} ${n===1?'Dart':'Darts'} geworfen${RES.RT&&RES.RT.steps?` · Plan ${RES.RT.i+1}/${RES.RT.steps.length}`:''}</p><div class="row"><button class="btn" id="resGo">Fortsetzen</button><button class="btn ghost" id="resDrop">Verwerfen</button></div>`}
  const r=recommend();
  $('#reco').innerHTML=`<small>Heute empfohlen</small><b>${MODES[r.t].name}</b><p>${r.why}</p><div class="row"><button class="btn" data-start="${r.t}">Los geht's</button><button class="btn ghost" data-routine="1">Plan starten · ${planPref().d} Min</button></div>`;
 }
@@ -608,7 +652,7 @@ const stepMin=st=>MODES[st[0]].min({...prefOpts(st[0]),...st[1]});
 const stepName=st=>{const M=MODES[st[0]];return[M.name,M.sub({...prefOpts(st[0]),...st[1]})]};
 function poolFor(f){if(f!=='me')return POOL[f];const P=[['atc',{v:'S'}]],A=dblAgg(),w=weakDoubles(1)[0];
  if(w&&A[w][1]/A[w][0]<.3)P.push(['dd',{f:'w'}]);
- const co=store.sessions.filter(s=>s.type==='co').slice(-3);if(co.length&&co.reduce((a,s)=>a+s.v,0)/co.length<40)P.push(['co',{r:'41-80'}]);
+ const co=store.sessions.filter(s=>s.type==='co'&&!s.part).slice(-3);if(co.length&&co.reduce((a,s)=>a+s.v,0)/co.length<40)P.push(['co',{r:'41-80'}]);
  const last={};for(const s of store.sessions)last[s.type]=Math.max(last[s.type]||0,s.date);
  return P.concat(POOL.bal.slice(1).filter(x=>!P.some(y=>y[0]===x[0])).sort((a,b)=>(last[a[0]]||0)-(last[b[0]]||0)))}
 function buildPlan(f,d){const P=poolFor(f),out=[];let t=0;
@@ -623,7 +667,7 @@ function renderPlan(){const{f,d}=planPref(),P=buildPlan(f,d);
   <div class="ptot"><div><strong>ca. ${P.t} Min</strong> · ${P.steps.length} Übungen</div><button class="btn" data-routine="1">Plan starten</button></div></div>`}
 let RT=null;
 function startRoutine(f,d){const pp=planPref(),P=buildPlan(f||pp.f,d||pp.d);if(!P.steps.length)return;RT={i:0,ids:[],steps:P.steps};start(P.steps[0][0],P.steps[0][1])}
-function start(t,ov){const o={...prefOpts(t),...(ov||{})};G={type:t,o,st:null,visit:[],marks:[],dl:[],closed:false,over:false,msg:''};G.st=MODES[t].init.call(MODES[t],o);hist=[];lastSaved=null;mult=1;show('game')}
+function start(t,ov){const o={...prefOpts(t),...(ov||{})};G={type:t,o,st:null,visit:[],marks:[],dl:[],closed:false,over:false,msg:''};G.st=MODES[t].init.call(MODES[t],o);hist=[];lastSaved=null;mult=1;RES=null;saveCur(true);show('game')}
 function throwDart(h,mk,real){
  if(!G||G.over)return;
  hist.push(JSON.stringify(G));if(hist.length>300)hist.shift();
@@ -636,9 +680,9 @@ function throwDart(h,mk,real){
  if(r==='over'){G.closed=true;G.over=true}
  try{navigator.vibrate&&navigator.vibrate(12)}catch(e){}
  if(r!=='cont'){const sum=G.visit.reduce((a,x)=>a+val(x),0),rest=G.type==='x01'&&!G.over&&G.st.rem<=170?`. ${G.st.rem} Rest`:'';say((G.msg||String(sum))+rest)}
- renderGame();if(G.over)finish();
+ renderGame();saveCur(r!=='cont');if(G.over)finish();
 }
-function undo(){if(!hist.length)return;G=JSON.parse(hist.pop());renderGame()}
+function undo(){if(!hist.length)return;G=JSON.parse(hist.pop());renderGame();saveCur(true)}
 function renderGame(){
  if(!G)return show('home');
  const M=MODES[G.type];
@@ -683,11 +727,11 @@ function coach(g,r,a,prev){const out=[],T=tend(a.sp);
  if(!out.length)out.push({h:'Tipp',t:'Tipp deine Darts auf der Scheibe an statt per Tasten – dann zeigt dir die App deine Streuung und Tendenz.'});
  return out.slice(0,2)}
 function finish(){
- const M=MODES[G.type],r=M.result.call(M,G),prev=store.sessions.filter(s=>s.key===r.key),a=analyze(G);
+ const M=MODES[G.type],r=M.result.call(M,G),prev=store.sessions.filter(s=>s.key===r.key&&!s.part),a=analyze(G);
  const pb=prev.length?(r.hi?Math.max(...prev.map(s=>s.v)):Math.min(...prev.map(s=>s.v))):null;
  const isPb=pb===null||(r.hi?r.v>pb:r.v<pb);
  const s={id:Date.now()+''+Math.random().toString(36).slice(2,6),type:G.type,date:Date.now(),...r,dbl:a.dbl,sp:a.sp};
- store.sessions.push(s);save();lastSaved=s.id;if(RT)RT.ids.push(s.id);
+ store.sessions.push(s);save();cloudPut(s);lastSaved=s.id;if(RT)RT.ids.push(s.id);
  const tips=coach(G,r,a,prev),d1=v=>fmt(v,Number.isInteger(v)?0:1);
  const last=RT&&RT.i===RT.steps.length-1,nxt=RT&&!last?RT.steps[RT.i+1]:null;
  const rl=last?`<ul class="rl">${RT.ids.map(id=>store.sessions.find(x=>x.id===id)).filter(Boolean).map(x=>`<li><span>${esc(x.label)}</span><b>${d1(x.v)} ${esc(x.unit)}</b></li>`).join('')}</ul>`:'';
@@ -704,6 +748,11 @@ function finish(){
  o.querySelector('.btn').focus();
 }
 function closeOver(){$('#over').hidden=true}
+function savePartial(){const M=MODES[G.type],a=analyze(G);let r;try{r=M.result.call(M,G)}catch(e){r=null}
+ r=r||{key:G.type,label:M.name,v:0,unit:'',hi:1,txt:''};
+ if(G.type==='x01'&&G.st.darts)r.v=(G.o.start-G.st.rem)/G.st.darts*3;
+ const s={id:Date.now()+''+Math.random().toString(36).slice(2,6),type:G.type,date:Date.now(),...r,v:isFinite(r.v)?r.v:0,txt:`Abgebrochen nach ${G.dl.length} Darts`,part:1,dbl:a.dbl,sp:a.sp};
+ store.sessions.push(s);save();cloudPut(s)}
 
 /* stats */
 function dayKey(t){const d=new Date(t);return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()}
@@ -715,21 +764,21 @@ function spark(vals){if(vals.length<2)return'';const mn=Math.min(...vals),mx=Mat
 function renderStats(){
  const S=store.sessions,box=$('#statsBox');
  const now=Date.now(),wk=S.filter(s=>now-s.date<7*864e5).length,days30=new Set(S.filter(s=>now-s.date<30*864e5).map(s=>dayKey(s.date))).size;
- const x=S.filter(s=>s.type==='x01'),bestAvg=x.length?Math.max(...x.map(s=>s.v)):null;
- let h=`<h1>Deine Statistik</h1><p class="lead">Alle Werte bleiben nur auf diesem Gerät gespeichert. Die Kurven zeigen die letzten 20 Einheiten pro Modus.</p>
+ const x=S.filter(s=>s.type==='x01'&&!s.part),bestAvg=x.length?Math.max(...x.map(s=>s.v)):null;
+ let h=`<h1>Deine Statistik</h1><p class="lead"><b id="syncNote">${syncTxt()}</b> Die Kurven zeigen die letzten 20 vollständigen Einheiten pro Modus.</p>
  <div class="kpis"><div class="kpi"><small>Einheiten gesamt</small><b>${S.length}</b></div><div class="kpi"><small>Diese Woche</small><b>${wk}</b></div>
  <div class="kpi"><small>Trainingstage (30 T.)</small><b>${days30}</b></div><div class="kpi"><small>Serie in Tagen</small><b>${streak()}</b></div>
  <div class="kpi"><small>Bester X01-Average</small><b>${bestAvg===null?'–':fmt(bestAvg)}</b></div></div>`;
  if(!S.length){box.innerHTML=h+`<div class="empty"><p>Noch keine Einheiten. Spiel ein Trainingsspiel zu Ende, dann erscheinen hier deine Werte und Kurven.</p><button class="btn" data-v2="home">Zum Training</button></div>`+backupHTML();return}
  h+=`<div class="duo">${levelHTML()}${heatHTML()}</div>`;
- const groups={};for(const s of S)(groups[s.key]=groups[s.key]||[]).push(s);
+ const groups={};for(const s of S.filter(s=>!s.part))(groups[s.key]=groups[s.key]||[]).push(s);
  const keys=Object.keys(groups).sort((a,b)=>groups[b].at(-1).date-groups[a].at(-1).date);
  h+=analysisHTML()+'<h2 style="font-size:26px;margin:28px 0 12px">Deine Modi</h2>';
  h+=`<div class="sg">${keys.map(k=>{const g=groups[k],v=g.map(s=>s.v),hi=g[0].hi,best=hi?Math.max(...v):Math.min(...v),l5=v.slice(-5),a5=l5.reduce((a,b)=>a+b,0)/l5.length;
   const d=n=>fmt(n,Number.isInteger(n)?0:1);let tr='';if(v.length>=6){const pv=v.slice(-10,-5),pa=pv.reduce((a,b)=>a+b,0)/pv.length,df=a5-pa,up=hi?df>0:df<0;tr=`<div class="trend ${up?'up':'dn'}">${up?'▲':'▼'} ${fmt(Math.abs(df))} ${up?'besser':'schwächer'} als die ${pv.length} Einheiten davor</div>`}
   return`<div class="sc"><h3>${esc(g[0].label)}</h3><div class="row"><div><small>Zuletzt</small><b>${d(v.at(-1))}</b></div><div><small>Bestwert</small><b class="pb">${d(best)}</b></div><div><small>Ø letzte 5</small><b>${fmt(a5)}</b></div><div><small>Einheiten</small><b>${g.length}</b></div></div>
   ${tr}${spark(v.slice(-20))}<small style="color:var(--mut)">${esc(g[0].unit)} · ${hi?'höher ist besser':'weniger ist besser'}</small></div>`}).join('')}</div>`;
- h+=`<div class="log"><h2>Letzte Einheiten</h2><ul>${S.slice(-15).reverse().map(s=>`<li><span>${new Date(s.date).toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit'})}</span><span>${esc(s.label)}</span><b>${fmt(s.v,Number.isInteger(s.v)?0:1)} ${esc(s.unit)}</b></li>`).join('')}</ul></div>
+ h+=`<div class="log"><h2>Letzte Einheiten</h2><ul>${S.slice(-15).reverse().map(s=>`<li><span>${new Date(s.date).toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit'})}</span><span>${esc(s.label)}${s.part?' <small class="note">(abgebrochen)</small>':''}</span><b>${fmt(s.v,Number.isInteger(s.v)?0:1)} ${esc(s.unit)}</b></li>`).join('')}</ul></div>
  ${backupHTML()}
  <div class="danger"><button id="wipe">Alle Daten löschen</button><span id="wipeHint"></span></div>`;
  box.innerHTML=h;
@@ -739,7 +788,7 @@ function dblAgg(){const A={};for(const s of store.sessions)for(const k in (s.dbl
 function weakDoubles(k){const A=dblAgg(),q=x=>A[x][1]/A[x][0],W=Object.keys(A).filter(x=>A[x][0]>=3).sort((a,b)=>q(a)-q(b)).slice(0,k).map(Number);
  if(!W.length)return[];for(const d of[16,20,8,10,18])if(W.length<k&&!W.includes(d))W.push(d);return W}
 const LV=[[0,'Einsteiger'],[30,'Hobbyspieler'],[45,'Kneipenliga'],[60,'Ligaspieler'],[75,'Spitzenamateur'],[90,'Profi-Niveau']];
-function levelHTML(){const x=store.sessions.filter(s=>s.type==='x01').slice(-5),goal=+store.prefs.goal||0;
+function levelHTML(){const x=store.sessions.filter(s=>s.type==='x01'&&!s.part).slice(-5),goal=+store.prefs.goal||0;
  let h=`<div class="sc"><h2>Dein Level</h2>`,v=0;
  if(!x.length)h+=`<p class="note">Spiel ein X01-Leg zu Ende – dann ordnet die App deinen Average ein.</p>`;
  else{v=x.reduce((a,s)=>a+s.v,0)/x.length;let i=0;LV.forEach((l,j)=>{if(v>=l[0])i=j});const nx=LV[i+1],pr=nx?(v-LV[i][0])/(nx[0]-LV[i][0]):1;
@@ -757,7 +806,7 @@ function backupHTML(){return`<details class="bk"><summary>Daten sichern oder auf
  <textarea id="bkIn" placeholder="Gesicherte Daten hier einfügen"></textarea>
  <div class="row"><button id="bkCopy">Daten kopieren</button><button id="bkLoad">Einfügen &amp; zusammenführen</button><span id="bkMsg" class="note"></span></div></details>`}
 function cleanSession(x){if(!x||typeof x!=='object'||typeof x.id!=='string'||!MODES[x.type]||!isFinite(x.v)||!isFinite(x.date))return null;
- const o={id:x.id.slice(0,40),type:x.type,date:+x.date,key:String(x.key||x.type).slice(0,40),label:String(x.label||MODES[x.type].name).slice(0,60),v:+x.v,unit:String(x.unit||'').slice(0,30),hi:x.hi?1:0,txt:String(x.txt||'').slice(0,120),dbl:{},sp:[]};
+ const o={id:x.id.replace(/[^A-Za-z0-9_-]/g,'').slice(0,40)||('i'+Date.now()),part:x.part?1:0,type:x.type,date:+x.date,key:String(x.key||x.type).slice(0,40),label:String(x.label||MODES[x.type].name).slice(0,60),v:+x.v,unit:String(x.unit||'').slice(0,30),hi:x.hi?1:0,txt:String(x.txt||'').slice(0,120),dbl:{},sp:[]};
  for(const k in (x.dbl||{})){const n=+k,a=x.dbl[k];if((n>=1&&n<=20||n===25)&&Array.isArray(a)&&isFinite(a[0])&&isFinite(a[1]))o.dbl[n]=[+a[0],+a[1]]}
  if(Array.isArray(x.sp))o.sp=x.sp.filter(p=>Array.isArray(p)&&isFinite(p[0])&&isFinite(p[1])).slice(0,120).map(p=>[+p[0],+p[1]]);return o}
 function analysisHTML(){
@@ -834,12 +883,20 @@ document.addEventListener('click',e=>{
   case'bUndo':return undo();
   case'voice':store.prefs.voice=!store.prefs.voice;save();$('#voice').setAttribute('aria-pressed',store.prefs.voice);say(store.prefs.voice?'Ansage an':'');return;
   case'inToggle':store.prefs.input=store.prefs.input==='keys'?'board':'keys';save();return renderGame();
-  case'quit':if(G&&!G.over&&hist.length&&!b.classList.contains('warn')){b.classList.add('warn');b.textContent='Wirklich?';setTimeout(()=>{b.classList.remove('warn');b.textContent='Beenden'},2500);return}
-   b.classList.remove('warn');b.textContent='Beenden';G=null;RT=null;return show('home');
+  case'quit':if(G&&!G.over&&G.dl&&G.dl.length){const o=$('#over');o.hidden=false;
+    o.innerHTML=`<div class="card" role="dialog" aria-modal="true" aria-labelledby="qT"><h2 id="qT">Übung beenden?</h2><p>Du hast schon ${G.dl.length} ${G.dl.length===1?'Dart':'Darts'} geworfen.</p>
+    <p>Gespeichert zählt sie in Kalender, Doppel-Analyse und Streubild, aber nicht für Bestwerte und Kurven.</p>
+    <div class="row"><button class="btn" id="qSave">Speichern &amp; beenden</button><button class="btn alt" id="qDrop">Ohne Speichern</button><button class="btn alt" id="qBack">Weiterspielen</button></div></div>`;$('#qSave').focus();return}
+   G=null;RT=null;saveCur();return show('home');
+  case'qBack':return closeOver();
+  case'qSave':savePartial();closeOver();G=null;RT=null;saveCur();return show('stats');
+  case'qDrop':closeOver();G=null;RT=null;saveCur();return show('home');
+  case'resGo':if(RES){G=RES.G;RT=RES.RT&&RES.RT.steps?RES.RT:null;hist=[];RES=null;return show('game')}return;
+  case'resDrop':RES=null;saveCur();return renderHome();
   case'ovAgain':closeOver();return start(G.type);
   case'ovHome':closeOver();G=null;RT=null;return show('home');
   case'ovNext':closeOver();RT.i++;return start(RT.steps[RT.i][0],RT.steps[RT.i][1]);
-  case'ovUndo':closeOver();store.sessions=store.sessions.filter(s=>s.id!==lastSaved);if(RT)RT.ids=RT.ids.filter(x=>x!==lastSaved);save();return undo();
+  case'ovUndo':closeOver();store.sessions=store.sessions.filter(s=>s.id!==lastSaved);if(CL)cloudDel(lastSaved);else(store.gone=store.gone||[]).push(lastSaved);if(RT)RT.ids=RT.ids.filter(x=>x!==lastSaved);save();return undo();
   case'qzShow':QZ.open=true;return qzDraw();
   case'qzSkip':return qzPick();
   case'qzOk':return qzAnswer(true);
@@ -848,10 +905,10 @@ document.addEventListener('click',e=>{
    (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>$('#bkMsg').textContent='Kopiert – jetzt auf dem anderen Gerät einfügen.',()=>{$('#bkIn').select();$('#bkMsg').textContent='Kopieren nicht erlaubt – der Text steht oben markiert, kopier ihn von Hand.'});return}
   case'bkLoad':{let d;try{d=JSON.parse($('#bkIn').value)}catch(e){$('#bkMsg').textContent='Das sind keine gültigen Daten.';return}
    const inc=(Array.isArray(d)?d:d&&d.sessions||[]).map(cleanSession).filter(Boolean),ids=new Set(store.sessions.map(x=>x.id)),add=inc.filter(x=>!ids.has(x.id));
-   store.sessions=store.sessions.concat(add).sort((a,b)=>a.date-b.date);save();renderStats();
+   store.sessions=store.sessions.concat(add).sort((a,b)=>a.date-b.date);save();add.forEach(cloudPut);renderStats();
    setTimeout(()=>{const bk=$('.bk');if(bk){bk.open=true;$('#bkMsg').textContent=add.length?`${add.length} Einheiten übernommen.`:'Keine neuen Einheiten gefunden.'}});return}
   case'wipe':if(!b.classList.contains('sure')){b.classList.add('sure');b.textContent='Ja, endgültig löschen';$('#wipeHint').textContent='Das kann nicht rückgängig gemacht werden.';return}
-   store.sessions=[];save();return renderStats();
+   if(CL)store.sessions.forEach(x=>cloudDel(x.id));else store.gone=(store.gone||[]).concat(store.sessions.map(x=>x.id));store.sessions=[];save();return renderStats();
  }
 });
 $('#calcIn').addEventListener('input',calc);
@@ -874,7 +931,7 @@ document.addEventListener('keydown',e=>{if(view!=='game'||!G)return;if((e.ctrlKe
 /* boot */
 $('#heroBoard').innerHTML=boardSVG('');
 renderTips();
-function boot(d){RT=d&&d.RT&&d.RT.steps?d.RT:null;if(d&&d.G){G=d.G;hist=d.hist||[];show(d.G.over?'home':'game')}else show(d&&d.view||'home')}
+function boot(d){RT=d&&d.RT&&d.RT.steps?d.RT:null;if(d&&d.G){G=d.G;hist=d.hist||[];show(d.G.over?'home':'game')}else{loadCur();show(d&&d.view&&d.view!=='game'?d.view:'home')}cloudInit()}
 window.claude?.hot?.snapshot?.(()=>({view,G:G&&!G.over?G:null,hist:G&&!G.over?hist.slice(-40):[],RT}));
 window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data??{});
 if('serviceWorker' in navigator&&location.protocol==='https:'&&!window.claude){navigator.serviceWorker.register('sw.js').catch(()=>{})}

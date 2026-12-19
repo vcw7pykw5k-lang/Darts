@@ -27,7 +27,7 @@ Zeit wählen (10, 20, 30, 45 oder 60 Minuten) und Schwerpunkt (Für dich, Ausgew
 
 ## Bedienung
 Würfe auf der Scheibe antippen oder auf das Tastenfeld umschalten. „Zurück“ nimmt den letzten Dart zurück.
-Statistik (Bestwerte, Verlaufskurven, Serie) wird lokal im Browser gespeichert.
+Statistik und Einstellungen werden im Claude-Konto gespeichert (in der Claude-App, über die Speicher-Funktion für Artifacts), sonst lokal im Browser. Eine unfertige Übung lässt sich beim nächsten Öffnen fortsetzen, abgebrochene Übungen können gespeichert werden.
 Im Bereich „Wissen“ gibt es einen Finish-Rechner (2–170), Technik-Tipps und einen 30-Minuten-Trainingsplan.
 
 ## Starten
