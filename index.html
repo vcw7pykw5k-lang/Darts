@@ -68,6 +68,23 @@ nav button[aria-current=true]{background:#f1e7d0;color:#14110f}
 .week .step.today{border-color:var(--red);box-shadow:inset 4px 0 0 var(--red)}
 @media(max-width:760px){.pbox{grid-template-columns:1fr}}
 .modes h2{font-size:32px;margin-bottom:16px}
+.gadd{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:8px;margin-top:10px}
+.gadd input{min-height:46px;border:1.5px solid var(--line);border-radius:10px;padding:0 12px;background:var(--bg);color:var(--ink);font:inherit;min-width:0}
+@media(max-width:600px){.gadd{grid-template-columns:1fr}}
+.lnk{margin-top:10px;color:var(--red);font-weight:600;min-height:40px;padding:0 4px}
+.lnk.sure{background:var(--red);color:#fff;border-radius:10px;padding:0 12px}
+.gmsg{color:var(--red);min-height:1em;margin:6px 0 0;font-size:14px}
+.gwrap{overflow-x:auto}
+.gtab{width:100%;border-collapse:collapse;font-size:15px;margin-top:8px}
+.gtab th,.gtab td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+.gtab th{font-weight:600;color:var(--mut);font-size:13px}
+.gtab th:first-child,.gtab td:first-child{text-align:left;white-space:normal}
+.photo{width:100%;min-height:52px;margin-top:8px;border-radius:12px;background:#2a241e;border:2px dashed var(--gold);font-weight:600}
+#over .ph img{display:block;max-width:100%;max-height:38vh;border-radius:12px;margin:10px auto 0}
+.crk{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.crk span{background:#2a241e;color:#cbbfa8;border-radius:8px;padding:2px 8px;font-size:14px;letter-spacing:1px}
+.crk span.z{background:#173d27;color:#9fe0b5}
+.crk b{margin-right:4px;letter-spacing:0}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:16px}
 .mode{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px;display:flex;flex-direction:column;gap:10px}
 .mode h3{font-size:28px}
@@ -267,6 +284,9 @@ nav button[aria-current=true]{background:#f1e7d0;color:#14110f}
     <h2>Trainingsplan</h2>
     <p class="lead">Wie viel Zeit hast du, und woran willst du arbeiten? Die Übungen laufen automatisch nacheinander, am Ende siehst du alle Ergebnisse.</p>
     <div class="pbox" id="planUI"></div>
+    <h2 style="margin-top:32px">Darts-Vergleich</h2>
+    <p class="lead">Gleiche Darts, andere Spitze? Leg jedes Setup an und vergleiche sie im A/B-Test. Jede Einheit merkt sich, mit welchen Darts du geworfen hast.</p>
+    <div class="pbox" id="gearUI"></div>
    </div>
   </div>
   <div class="modes pad">
@@ -326,6 +346,8 @@ nav button[aria-current=true]{background:#f1e7d0;color:#14110f}
       <button id="bBounce">Abpraller</button>
       <button id="bUndo">Zurück</button>
      </div>
+     <button class="photo" id="bPhoto" hidden>Foto der Aufnahme</button>
+     <input type="file" id="phIn" accept="image/*" capture="environment" hidden>
      <div class="hist" id="gHist"></div>
     </div>
    </div>
@@ -365,6 +387,8 @@ const cloudPut=x=>cw('s_'+x.id,x),cloudDel=id=>cw('s_'+id,null);
 function cleanPrefs(p){const o={};if(!p||typeof p!=='object')return o;
  if(p.input==='keys'||p.input==='board')o.input=p.input;if(typeof p.voice==='boolean')o.voice=p.voice;
  if(isFinite(p.goal))o.goal=+p.goal;if(DUR.includes(+p.pd))o.pd=+p.pd;if(FOC[p.pf])o.pf=p.pf;
+ if(Array.isArray(p.gear))o.gear=p.gear.filter(g=>g&&typeof g.id==='string'&&/^[a-z0-9]{1,12}$/.test(g.id)&&typeof g.n==='string'&&g.n.trim()).slice(0,8).map(g=>({id:g.id,n:g.n.slice(0,40),i:String(g.i||'').slice(0,60)}));
+ if(typeof p.gc==='string'&&/^[a-z0-9]{0,12}$/.test(p.gc))o.gc=p.gc;
  if(Array.isArray(p.qw))o.qw=p.qw.filter(n=>Number.isInteger(n)&&n>1&&n<=170).slice(-40);
  if(p.o&&typeof p.o==='object'){o.o={};for(const t in p.o)if(MODES[t]&&p.o[t]&&typeof p.o[t]==='object'){o.o[t]={};for(const x of MODES[t].opts){const v=p.o[t][x.id];if(x.ch.some(c=>c[0]===v))o.o[t][x.id]=v}}}
  return o}
@@ -463,13 +487,13 @@ const MODES={
   result(g){const s=g.st;return{key:'x01-'+g.o.start,label:'X01 '+g.o.start,v:g.o.start/s.darts*3,unit:'Average',hi:1,
    txt:`${s.darts} Darts`+(g.o.out==='d'?` · Doppelquote ${pct(s.dh,s.da)}`:'')}}},
 
- atc:{name:'Around the Clock',tr:'Treffsicherheit überall',desc:'Triff der Reihe nach 1 bis 20 und zum Schluss das Bull – mit so wenigen Darts wie möglich.',
-  opts:[{id:'v',l:'Zählt als Treffer',ch:[['S','Ganzes Segment'],['D','Nur Doppel'],['T','Nur Triple']],d:'S'}],
-  sub:o=>({S:'Ganzes Segment',D:'Nur Doppel',T:'Nur Triple'})[o.v],
+ atc:{name:'Around the Clock',tr:'Treffsicherheit überall',desc:'Triff der Reihe nach 1 bis 20 und zum Schluss das Bull – mit so wenigen Darts wie möglich. Variante „Mit Sprüngen“: ein Double bringt dich 2 Zahlen weiter, ein Triple 3.',
+  opts:[{id:'v',l:'Zählt als Treffer',ch:[['S','Ganzes Segment'],['D','Nur Doppel'],['T','Nur Triple'],['J','Mit Sprüngen']],d:'S'}],
+  sub:o=>({S:'Ganzes Segment',D:'Nur Doppel',T:'Nur Triple',J:'Mit Sprüngen: Double +2, Triple +3'})[o.v],
   init:()=>({i:0,darts:0}),
-  tgt(g){const t=TA[g.st.i],v=g.o.v;if(t===undefined)return null;return{n:t,m:t===25?(v==='D'?2:0):v==='S'?0:v==='D'?2:3}},
+  tgt(g){const t=TA[g.st.i],v=g.o.v;if(t===undefined)return null;return{n:t,m:t===25?(v==='D'?2:0):(v==='S'||v==='J')?0:v==='D'?2:3}},
   dart(g,h){const s=g.st,t=this.tgt(g);s.darts++;
-   if(h.n===t.n&&h.m>0&&(t.m===0||h.m===t.m)){s.i++;g.msg='Treffer!';if(s.i===21)return'over'}
+   if(h.n===t.n&&h.m>0&&(t.m===0||h.m===t.m)){s.i=g.o.v==='J'&&t.n!==25?Math.min(20,s.i+h.m):s.i+1;g.msg=h.m>1&&g.o.v==='J'&&t.n!==25?h.m+' weiter!':'Treffer!';if(s.i===21)return'over'}
    return g.visit.length===3?'visit':'cont'},
   view(g){const s=g.st;return`<div class="lab">Ziel</div><div class="big">${tName(this.tgt(g))||'Geschafft'}</div>
    <div class="prog">${TA.map((_,i)=>`<i class="${i<s.i?'d':i===s.i?'c':''}"></i>`).join('')}</div>
@@ -502,7 +526,7 @@ const MODES={
    if(nr<0||nr===1||(nr===0&&h.m!==2)){s.rem=s.vs;g.msg='Überworfen';end=1}
    else{s.rem=nr;if(nr===0){s.ok++;s.log.push({t:s.t,ok:1});g.msg=`${s.t} gecheckt mit ${s.dt} Darts!`;return this.fin(g)}if(g.visit.length===3)end=1}
    if(!end)return'cont';
-   s.vs=s.rem;s.a++;if(s.a>3){s.log.push({t:s.t,ok:0});g.msg=`${s.t} nicht geschafft`;return this.fin(g)}return'visit'},
+   s.vs=s.rem;s.a++;if(s.a>(this.maxA||3)){s.log.push({t:s.t,ok:0});g.msg=`${s.t} nicht geschafft`;return this.fin(g)}return'visit'},
   view(g){const s=g.st;return`<div class="lab">Finish ${Math.min(s.n+1,10)} von 10 · Startzahl ${s.t}</div><div class="big">${s.rem}</div><p class="tgt">${coText(s.rem,this.left(g))}</p>
    <div class="figs">${fig('Aufnahme',Math.min(s.a,3)+' / 3')}${fig('Gecheckt',s.ok+' / '+s.n)}${fig('Quote',pct(s.ok,s.n))}</div>`},
   hist:g=>g.st.log.map(l=>`<span class="${l.ok?'':'b'}">${l.t}</span>`).join(''),
@@ -594,9 +618,123 @@ MODES.cu={name:'Highscore',tr:'Lockeres Scoring',desc:'Wirf so viele Punkte wie 
  hist:g=>g.st.log.map(p=>`<span>${p}</span>`).join(''),
  min:o=>o.n==16?6:3,
  result(g){const s=g.st;return{key:'cu-'+g.o.n,label:'Highscore · '+g.o.n+' Aufnahmen',v:s.pts,unit:'Punkte',hi:1,txt:`Ø ${fmt(s.pts/s.darts*3)} pro Aufnahme · ${s.ton}× 100+`}}};
+/* more exercises (ideas from free practice routines: Catch 40, JDC Challenge, setup shots, ton hunting, cricket) */
+MODES.tons={name:'Ton-Jagd',tr:'Hohe Aufnahmen',desc:'Aufnahmen auf die T20, gezählt werden nur hohe Scores: 60+ gibt 1 Punkt, 100+ 2, 140+ 3, eine 180 sogar 5. Trainiert, auch nach einem schwachen ersten Dart noch hoch zu punkten.',
+ opts:[{id:'n',l:'Aufnahmen',ch:[[10,'10'],[20,'20']],d:10}],sub:o=>o.n+' Aufnahmen auf T20',
+ init:()=>({v:0,pts:0,vp:0,sc:0,darts:0,c6:0,c10:0,c14:0,log:[]}),
+ tgt:()=>({n:20,m:3}),
+ dart(g,h){const s=g.st;s.darts++;s.pts+=val(h);s.vp+=val(h);if(g.visit.length<3)return'cont';
+  const p=s.vp,k=p===180?5:p>=140?3:p>=100?2:p>=60?1:0;s.sc+=k;if(p>=60)s.c6++;if(p>=100)s.c10++;if(p>=140)s.c14++;
+  g.msg=k?(p===180?'180! +5':'+'+k+(k>1?' Punkte':' Punkt')):'';s.log.push(p);s.vp=0;s.v++;return s.v>=g.o.n?'over':'visit'},
+ view(g){const s=g.st;return`<div class="lab">Aufnahme ${Math.min(s.v+1,g.o.n)} von ${g.o.n} · Ton-Punkte</div><div class="big">${s.sc}</div><p class="tgt">60+ = 1 · 100+ = 2 · 140+ = 3 · 180 = 5</p>
+  <div class="figs">${fig('60+',s.c6)}${fig('100+',s.c10)}${fig('140+',s.c14)}${fig('Ø',fmt(s.darts?s.pts/s.darts*3:0))}</div>`},
+ hist:g=>g.st.log.map(p=>`<span class="${p<60?'b':''}">${p}</span>`).join(''),
+ min:o=>o.n==20?8:4,
+ result(g){const s=g.st;return{key:'tons-'+g.o.n,label:'Ton-Jagd · '+g.o.n+' Aufnahmen',v:s.sc,unit:'Ton-Punkte',hi:1,txt:`${s.c6}× 60+ · ${s.c10}× 100+ · ${s.c14}× 140+ · Ø ${fmt(s.darts?s.pts/s.darts*3:0)}`}}};
+const ROT={3:[20,19,18],6:[20,19,18,17,16,15]};
+MODES.rot={name:'Zielwechsel',tr:'Umschalten zwischen Triples',desc:'Erst T20, dann T19, T18 … Nur Darts im Zielsegment zählen. Trainiert das Umstellen, wenn die T20 zugestellt ist oder du ausweichen musst.',
+ opts:[{id:'s',l:'Ziele',ch:[[3,'T20 · T19 · T18'],[6,'T20 bis T15']],d:3}],sub:o=>o.s==6?'T20 bis T15, je 2 Aufnahmen':'T20 · T19 · T18, je 3 Aufnahmen',
+ tl:o=>ROT[o.s]||ROT[3],kk:o=>o.s==6?2:3,
+ init:()=>({v:0,pts:0,vp:0,seg:0,tr:0,darts:0,log:[]}),
+ tgt(g){const L=this.tl(g.o),i=Math.floor(g.st.v/this.kk(g.o));return i<L.length?{n:L[i],m:3}:null},
+ dart(g,h){const s=g.st,t=this.tgt(g);s.darts++;if(h.n===t.n&&h.m){s.seg++;s.pts+=val(h);s.vp+=val(h);if(h.m===3)s.tr++}
+  if(g.visit.length<3)return'cont';s.log.push([t.n,s.vp]);s.vp=0;s.v++;return s.v>=this.tl(g.o).length*this.kk(g.o)?'over':'visit'},
+ view(g){const s=g.st,t=this.tgt(g),N=this.tl(g.o).length*this.kk(g.o);return`<div class="lab">Aufnahme ${Math.min(s.v+1,N)} von ${N} · Ziel</div><div class="big">${t?'T'+t.n:'Fertig'}</div><p class="tgt">Ø ${fmt(s.darts?s.pts/s.darts*3:0)} pro Aufnahme · nur das Zielsegment zählt</p>
+  <div class="figs">${fig('Im Segment',pct(s.seg,s.darts))}${fig('Triple',pct(s.tr,s.darts))}</div>`},
+ hist:g=>g.st.log.map(([n,p])=>`<span>${n}: ${p}</span>`).join(''),
+ min:o=>o.s==6?6:5,
+ result(g){const s=g.st;return{key:'rot-'+g.o.s,label:'Zielwechsel · '+(g.o.s==6?'T20–T15':'T20/T19/T18'),v:s.darts?Math.round(s.pts/s.darts*30)/10:0,unit:'Ø pro Aufnahme',hi:1,txt:`Segment ${pct(s.seg,s.darts)} · Triple ${pct(s.tr,s.darts)}`}}};
+MODES.sl={name:'501-Sprint',tr:'Scoring-Tempo',desc:'Sammle 501 Punkte so schnell wie möglich – ohne Doppel-Finish. Ergebnis sind die Darts, die du brauchst. Zeigt dein reines Scoring ohne Finish-Glück.',
+ opts:[],sub:()=>'501 Punkte sammeln',
+ init:()=>({pts:0,darts:0,vp:0,best:0,log:[]}),
+ tgt:()=>({n:20,m:3}),
+ dart(g,h){const s=g.st;s.darts++;s.pts+=val(h);s.vp+=val(h);
+  if(s.pts>=501){s.log.push(s.vp);s.best=Math.max(s.best,s.vp);g.msg='501 geschafft!';return'over'}
+  if(g.visit.length<3)return'cont';s.log.push(s.vp);s.best=Math.max(s.best,s.vp);if(s.vp>=100)g.msg=s.vp===180?'180!':'Ton!';s.vp=0;return'visit'},
+ view(g){const s=g.st;return`<div class="lab">Noch zu sammeln</div><div class="big">${Math.max(0,501-s.pts)}</div><p class="tgt">Ziel: T20 · Ø ${fmt(s.darts?s.pts/s.darts*3:0)} pro Aufnahme</p>
+  <div class="figs">${fig('Darts',s.darts)}${fig('Beste Aufnahme',s.best)}</div>`},
+ hist:g=>g.st.log.slice(-10).map(p=>`<span>${p}</span>`).join(''),
+ min:()=>4,
+ result(g){const s=g.st;return{key:'sl',label:'501-Sprint',v:s.darts,unit:'Darts',hi:0,txt:`Ø ${fmt(s.darts?Math.min(s.pts,501)/s.darts*3:0)} pro Aufnahme · beste Aufnahme ${s.best}`}}};
+const GOOD=[32,40,16,36,24,20,8,12,28,38,18,4];
+function setOne(n){for(const L of GOOD){const d=n-L;if(d>=1&&d<=20)return{m:1,n:d};if(d===25)return{m:1,n:25}}
+ for(const L of GOOD){const d=n-L;if(d>0&&d%3===0&&d/3<=20)return{m:3,n:d/3};if(d===50)return{m:2,n:25}}return null}
+function setTip(n,k){const f=setOne(n);if(k<=1||(f&&f.m===1))return f;
+ for(const t of[20,19,18,17,16,15]){const r=n-3*t;if(r>=2&&(GOOD.includes(r)||(setOne(r)||{}).m===1))return{m:3,n:t}}
+ for(let x=20;x>=1;x--){const r=n-x;if((setOne(r)||{}).m===1)return{m:1,n:x}}return f}
+MODES.set={name:'Rest stellen',tr:'Setup-Shots',desc:'Nicht jeder Rest ist ein Finish. Hier stellst du dir mit einem oder zwei Darts ein gutes Doppel (32, 40, 16, 36 …). Profis nennen das „Setup“ – es spart später viele Darts.',
+ opts:[{id:'r',l:'Aufgabe',ch:[[1,'41–60 mit 1 Dart'],[2,'61–100 mit 2 Darts']],d:1}],sub:o=>o.r==2?'61–100 mit 2 Darts':'41–60 mit 1 Dart',
+ N:o=>o.r==2?10:15,
+ init(o){const s={n:0,ok:0,log:[]};this.next(s,o);return s},
+ next(s,o){const[a,b]=o.r==2?[61,100]:[41,60];let t;do{t=a+Math.floor(Math.random()*(b-a+1))}while(GOOD.includes(t));Object.assign(s,{t,rem:t})},
+ tgt(g){const k=(g.o.r==2?2:1)-(g.closed?0:g.visit.length);return setTip(g.st.rem,Math.max(1,k))},
+ dart(g,h){const s=g.st,nr=s.rem-val(h),D=g.o.r==2?2:1;let res=null,l=nr;
+  if(nr===0&&h.m===2)res=1;else if(nr<2){res=0;l=-1}else{s.rem=nr;if(GOOD.includes(nr))res=1;else if(g.visit.length>=D)res=0}
+  if(res===null)return'cont';
+  s.log.push({t:s.t,ok:res,l});if(res){s.ok++;g.msg=nr===0?'Direkt gecheckt!':nr+' Rest – sauber gestellt!'}else g.msg=l<0?'Überworfen':nr+' Rest – kein gutes Doppel';
+  s.n++;if(s.n>=this.N(g.o))return'over';this.next(s,g.o);return'visit'},
+ view(g){const s=g.st,N=this.N(g.o),t=this.tgt(g);return`<div class="lab">Aufgabe ${Math.min(s.n+1,N)} von ${N} · Rest</div><div class="big">${s.rem}</div><p class="tgt">${t?`Vorschlag: ${lbl(t)} → ${s.rem-val(t)} Rest`:'Stell dir ein gutes Doppel'}</p>
+  <div class="figs">${fig('Gestellt',s.ok+' / '+s.n)}${fig('Quote',pct(s.ok,s.n))}</div>`},
+ hist:g=>g.st.log.map(l=>`<span class="${l.ok?'':'b'}">${l.t}→${l.l<0?'Bust':l.l}</span>`).join(''),
+ min:o=>o.r==2?5:4,
+ result(g){const s=g.st,N=this.N(g.o);return{key:'set-'+g.o.r,label:'Rest stellen · '+this.sub(g.o),v:Math.round(s.ok/N*100),unit:'% gestellt',hi:1,txt:`${s.ok} von ${N} gut gestellt`}}};
+MODES.fav={name:'Lieblingsdoppel',tr:'Ein Doppel sicher machen',desc:'30 Darts auf ein einziges Doppel. Profis haben „ihr“ Doppel, auf das sie sich stellen – meist D16, D20 oder D8. Hier machst du deins sicher.',
+ opts:[{id:'d',l:'Doppel',ch:[[16,'D16'],[20,'D20'],[8,'D8'],[10,'D10'],[18,'D18'],[25,'Bull']],d:16}],sub:o=>dName(+o.d)+' · 30 Darts',
+ init:()=>({v:0,hits:0,darts:0,rh:0,run:0,brun:0,log:[]}),
+ tgt:g=>({n:+g.o.d,m:2}),
+ dart(g,h){const s=g.st,d=+g.o.d;s.darts++;if(h.n===d&&h.m===2){s.hits++;s.rh++;g.msg='Treffer!'}
+  if(g.visit.length<3)return'cont';s.run=s.rh?s.run+1:0;s.brun=Math.max(s.brun,s.run);s.log.push(s.rh);s.rh=0;s.v++;return s.v>=10?'over':'visit'},
+ view(g){const s=g.st;return`<div class="lab">Aufnahme ${Math.min(s.v+1,10)} von 10 · Ziel</div><div class="big">${dName(+g.o.d)}</div><p class="tgt">${s.hits} Treffer aus ${s.darts} Darts</p>
+  <div class="figs">${fig('Doppelquote',pct(s.hits,s.darts))}${fig('Serie',s.run)}${fig('Beste Serie',s.brun)}</div>`},
+ hist:g=>g.st.log.map(k=>`<span class="${k?'':'b'}">${k}</span>`).join(''),
+ min:()=>4,
+ result(g){const s=g.st;return{key:'fav-'+g.o.d,label:'Lieblingsdoppel '+dName(+g.o.d),v:s.darts?Math.round(s.hits/s.darts*100):0,unit:'% Doppelquote',hi:1,txt:`${s.hits} von ${s.darts} · längste Serie ${s.brun} Aufnahmen mit Treffer`}}};
+MODES.c40={...MODES.co,name:'Catch 40',tr:'Finishen in 2 Aufnahmen',desc:'Zahlen von 61 bis 100, je zwei Aufnahmen (6 Darts) zum Checken. Mit 2 Darts gecheckt gibt 3 Punkte, mit 3 Darts 2 Punkte, mit 4 bis 6 Darts 1 Punkt.',
+ maxA:2,
+ opts:[{id:'n',l:'Zahlen',ch:[[10,'10'],[20,'20']],d:10}],sub:o=>o.n+' Zahlen von 61 bis 100',
+ init(o){const P=[];for(let t=61;t<=100;t++)P.push(t);for(let i=P.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[P[i],P[j]]=[P[j],P[i]]}
+  const s={n:0,ok:0,pts:0,log:[],L:P.slice(0,+o.n)};this.next(s,o);return s},
+ next(s){const t=s.L[s.n];Object.assign(s,{t,rem:t,vs:t,a:1,dt:0})},
+ fin(g){const s=g.st,l=s.log.at(-1);l.p=l.ok?(s.dt<=2?3:s.dt===3?2:1):0;s.pts+=l.p;s.n++;if(s.n>=+g.o.n)return'over';this.next(s);return'visit'},
+ view(g){const s=g.st,N=+g.o.n;return`<div class="lab">Zahl ${Math.min(s.n+1,N)} von ${N} · Start ${s.t}</div><div class="big">${s.rem}</div><p class="tgt">${coText(s.rem,this.left(g))}</p>
+  <div class="figs">${fig('Aufnahme',Math.min(s.a,2)+' / 2')}${fig('Punkte',s.pts)}${fig('Gecheckt',s.ok+' / '+s.n)}</div>`},
+ hist:g=>g.st.log.map(l=>`<span class="${l.ok?'':'b'}">${l.t}${l.ok?' +'+l.p:''}</span>`).join(''),
+ min:o=>o.n==20?14:7,
+ result(g){const s=g.st,N=+g.o.n;return{key:'c40-'+N,label:'Catch 40 · '+N+' Zahlen',v:s.pts,unit:'Punkte',hi:1,txt:`${s.ok} von ${N} gecheckt · maximal ${3*N} Punkte`}}};
+MODES.crs={name:'Cricket solo',tr:'Triples & Bull schließen',desc:'Schließe 20, 19, 18, 17, 16, 15 und Bull mit je drei Marks (Single 1, Double 2, Triple 3). Die Reihenfolge ist frei. Ergebnis: wie viele Darts du brauchst.',
+ opts:[],sub:()=>'20 bis 15 und Bull schließen',
+ init:()=>({mk:{20:0,19:0,18:0,17:0,16:0,15:0,25:0},darts:0,eff:0,rk:0,log:[]}),
+ tgt(g){const n=CT.find(n=>g.st.mk[n]<3);return n===undefined?null:{n,m:n===25?2:3}},
+ dart(g,h){const s=g.st;s.darts++;if(h.m&&s.mk[h.n]!==undefined&&s.mk[h.n]<3){const a=Math.min(h.m,3-s.mk[h.n]);s.mk[h.n]+=a;s.eff+=a;s.rk+=a;if(s.mk[h.n]===3)g.msg=(h.n===25?'Bull':h.n)+' ist zu!'}
+  if(CT.every(n=>s.mk[n]>=3)){s.log.push(s.rk);g.msg='Alles zu!';return'over'}
+  if(g.visit.length<3)return'cont';s.log.push(s.rk);s.rk=0;return'visit'},
+ view(g){const s=g.st,t=this.tgt(g);return`<div class="lab">Nächstes Ziel · ${s.darts} Darts</div><div class="big">${t?(t.n===25?'Bull':'T'+t.n):'Fertig'}</div>
+  <div class="crk">${CT.map(n=>`<span class="${s.mk[n]>=3?'z':''}"><b>${n===25?'B':n}</b>${'●'.repeat(s.mk[n])}${'○'.repeat(3-s.mk[n])}</span>`).join('')}</div>
+  <div class="figs">${fig('Marks pro Runde',fmt(s.darts?s.eff/s.darts*3:0))}${fig('Darts',s.darts)}</div>`},
+ hist:g=>g.st.log.slice(-10).map(k=>`<span class="${k?'':'b'}">${k}</span>`).join(''),
+ min:()=>5,
+ result(g){const s=g.st;return{key:'crs',label:'Cricket solo',v:s.darts,unit:'Darts',hi:0,txt:`${fmt(s.darts?s.eff/s.darts*3:0)} Marks pro Runde`}}};
+const JDC=(()=>{const P=[];for(let n=10;n<=15;n++)P.push({k:'s',n});for(const n of TA)P.push({k:'d',n});for(let n=15;n<=20;n++)P.push({k:'s',n});return P})();
+MODES.jdc={name:'JDC-Challenge',tr:'Alles in einem Test',desc:'Angelehnt an den Test der Junior Darts Corporation: Shanghai 10 bis 15, dann je ein Dart auf D1 bis D20 und Bull (50 Punkte pro Treffer), dann Shanghai 15 bis 20. Single, Double und Triple in einer Runde geben 100 Bonus.',
+ opts:[],sub:()=>'Shanghai · Doppel-Runde · Shanghai',
+ init:()=>({i:0,pts:0,darts:0,rm:[],rp:0,shg:0,dh:0,log:[]}),
+ tgt(g){const x=JDC[g.st.i];return x?{n:x.n,m:x.k==='d'?2:0}:null},
+ dart(g,h){const s=g.st,x=JDC[s.i];s.darts++;
+  if(x.k==='d'){const ok=h.n===x.n&&h.m===2;if(ok){s.pts+=50;s.dh++;g.msg='+50'}s.log.push({l:dName(x.n),p:ok?50:0});s.i++;
+   if(s.i>=JDC.length)return'over';return g.visit.length===3||JDC[s.i].k!=='d'?'visit':'cont'}
+  if(h.n===x.n&&h.m){s.pts+=val(h);s.rp+=val(h);s.rm.push(h.m)}
+  if(g.visit.length<3)return'cont';
+  if([1,2,3].every(m=>s.rm.includes(m))){s.pts+=100;s.rp+=100;s.shg++;g.msg='Shanghai! +100'}
+  s.log.push({l:String(x.n),p:s.rp});s.rp=0;s.rm=[];s.i++;return s.i>=JDC.length?'over':'visit'},
+ view(g){const s=g.st,x=JDC[s.i],ph=!x?'':x.k==='d'?'Teil 2 · Doppel':s.i<6?'Teil 1 · Shanghai':'Teil 3 · Shanghai';
+  return`<div class="lab">${ph} · Ziel</div><div class="big">${x?(x.k==='d'?dName(x.n):x.n):'Fertig'}</div><p class="tgt">${x&&x.k==='d'?'Ein Dart pro Doppel, jeder Treffer 50 Punkte':'Single, Double und Triple zählen – alle drei = +100'}</p>
+  <div class="figs">${fig('Punkte',s.pts)}${fig('Doppel',s.dh+' / 21')}${fig('Shanghais',s.shg)}</div>`},
+ hist:g=>g.st.log.slice(-10).map(x=>`<span class="${x.p?'':'b'}">${x.l}: ${x.p}</span>`).join(''),
+ min:()=>9,
+ result(g){const s=g.st;return{key:'jdc',label:'JDC-Challenge',v:s.pts,unit:'Punkte',hi:1,txt:`${s.dh} von 21 Doppeln · ${s.shg}× Shanghai`}}};
 const MINS={x01:o=>o.start==301?4:6,atc:()=>5,sc:()=>4,bob:()=>8,dd:()=>4,co:()=>8,lad:()=>8};
 for(const k in MINS)MODES[k].min=MINS[k];
-const CATS=[['Treffsicherheit & Aufwärmen',['atc','sh','hi','ct']],['Scoring',['sc','cu']],['Doppel & Finish',['bob','dd','co','lad']],['Match',['x01']]];
+const CATS=[['Treffsicherheit & Aufwärmen',['atc','sh','hi','ct','crs']],['Scoring',['sc','cu','tons','rot','sl']],['Doppel & Finish',['bob','dd','fav','co','c40','lad','set']],['Match & Tests',['x01','jdc']]];
 const ORDERM=CATS.flatMap(c=>c[1]);
 
 /* app state */
@@ -626,7 +764,7 @@ function renderHome(){
 function recommend(){
  const S=store.sessions,last={};for(const s of S)last[s.type]=Math.max(last[s.type]||0,s.date);
  const never=ORDERM.find(t=>!last[t]);
- const why={x01:'Ein ganzes Leg zeigt, wo du stehst: Average, First 9 und Doppelquote in einem.',atc:'Wärmt auf und trainiert jedes Segment der Scheibe.',bob:'Doppel entscheiden Legs. Bob\'s 27 zeigt gnadenlos, welche dir fehlen.',co:'Feste Finish-Wege sparen am Board Zeit und Nerven.',dd:'Trainiert gezielt die Doppel, die dir am meisten fehlen.',lad:'Druck wie im echten Spiel: jede Zahl eine neue Aufgabe.',sh:'Trainiert ein Segment komplett – Single, Double und Triple.',hi:'Bringt Druck ins Training: eine leere Runde halbiert alles.',ct:'Triples und Bull sind der Kern jedes guten Scorings.',cu:'Locker warm werfen und den Rhythmus finden.',sc:'Konstantes Scoring auf die T20 ist das Fundament für jeden Average.'};
+ const why={x01:'Ein ganzes Leg zeigt, wo du stehst: Average, First 9 und Doppelquote in einem.',atc:'Wärmt auf und trainiert jedes Segment der Scheibe.',bob:'Doppel entscheiden Legs. Bob\'s 27 zeigt gnadenlos, welche dir fehlen.',co:'Feste Finish-Wege sparen am Board Zeit und Nerven.',dd:'Trainiert gezielt die Doppel, die dir am meisten fehlen.',lad:'Druck wie im echten Spiel: jede Zahl eine neue Aufgabe.',sh:'Trainiert ein Segment komplett – Single, Double und Triple.',hi:'Bringt Druck ins Training: eine leere Runde halbiert alles.',ct:'Triples und Bull sind der Kern jedes guten Scorings.',cu:'Locker warm werfen und den Rhythmus finden.',sc:'Konstantes Scoring auf die T20 ist das Fundament für jeden Average.',tons:'Zählt nur hohe Aufnahmen – macht Druck auf jeden einzelnen Dart.',rot:'Umschalten zwischen T20, T19 und T18 musst du im Spiel ständig.',sl:'Reines Scoring-Tempo, ohne dass ein Doppel das Ergebnis verfälscht.',set:'Ein gut gestellter Rest spart dir später ganze Aufnahmen.',fav:'Ein Doppel, auf das du dich verlassen kannst, ist Gold wert.',c40:'Ein Profi-Klassiker für Finishes von 61 bis 100.',crs:'Triples und Bull im Wechsel – wie in einem Cricket-Spiel.',jdc:'Ein kompletter Test über Treffsicherheit und Doppel – gut zum Vergleichen über die Wochen.'};
  if(!S.length)return{t:'atc',why:'Starte mit Around the Clock zum Aufwärmen – danach Scoring auf die T20.'};
  const A=dblAgg(),w=weakDoubles(1)[0];
  if(w&&A[w][1]/A[w][0]<.2&&Date.now()-(last.dd||0)>2*864e5)return{t:'dd',why:`Deine Quote auf ${dName(w)} liegt bei ${pct(A[w][1],A[w][0])}. Der Doppel-Drill nimmt sich genau deine Schwachstellen vor.`};
@@ -637,26 +775,34 @@ function recommend(){
 /* game */
 const FOC={me:['Für dich','Startet mit Aufwärmen, nimmt dann deine Schwachstellen und was du am längsten nicht trainiert hast.'],
  bal:['Ausgewogen','Von allem etwas: Treffsicherheit, Scoring, Doppel und Finish.'],
- sco:['Scoring','Punkte machen: T20, T19, Triples und ganze Legs.'],
- dbl:['Doppel & Finish','Doppel treffen und Finish-Wege sicher spielen.'],
- acc:['Treffsicherheit','Jedes Segment treffen: Around the Clock, Shanghai, Triples.'],
- mat:['Match-Praxis','Wie im Wettkampf: viele Legs 501 und Finishes unter Druck.']};
-const POOL={bal:[['atc',{v:'S'}],['sc',{t:'T20'}],['bob',{}],['co',{r:'41-80'}],['x01',{start:501,out:'d'}],['sh',{R:7}],['hi',{}],['dd',{f:'w'}],['lad',{s:81}],['ct',{p:1}],['sc',{t:'T19'}],['co',{r:'81-120'}]],
- sco:[['cu',{n:8}],['sc',{t:'T20'}],['sc',{t:'T19'}],['ct',{p:1}],['x01',{start:501,out:'d'}],['sc',{t:'T18'}],['cu',{n:16}],['sc',{t:'T20'}],['ct',{p:2}],['sc',{t:'B'}]],
- dbl:[['atc',{v:'D'}],['bob',{}],['dd',{f:'w'}],['co',{r:'2-40'}],['co',{r:'41-80'}],['lad',{s:61}],['dd',{f:'p'}],['co',{r:'81-120'}],['lad',{s:121}],['co',{r:'121-170'}]],
- acc:[['atc',{v:'S'}],['sh',{R:7}],['hi',{}],['atc',{v:'T'}],['ct',{p:1}],['sc',{t:'B'}],['sh',{R:20}],['atc',{v:'D'}],['ct',{p:2}],['hi',{}]],
- mat:[['cu',{n:8}],['x01',{start:501,out:'d'}],['x01',{start:501,out:'d'}],['co',{r:'41-80'}],['x01',{start:501,out:'d'}],['lad',{s:121}],['x01',{start:501,out:'d'}],['co',{r:'81-120'}],['x01',{start:301,out:'d'}]]};
+ sco:['Scoring','Punkte machen: T20, T19, Ton-Jagd, Zielwechsel, 501-Sprint, Triples und ganze Legs.'],
+ dbl:['Doppel & Finish','Doppel treffen, Rest stellen und Finish-Wege sicher spielen – mit Catch 40 und Lieblingsdoppel.'],
+ acc:['Treffsicherheit','Jedes Segment treffen: Around the Clock, Shanghai, Cricket, Triples.'],
+ mat:['Match-Praxis','Wie im Wettkampf: viele Legs 501, Finishes unter Druck und die JDC-Challenge.']};
+const POOL={bal:[['atc',{v:'S'}],['sc',{t:'T20'}],['bob',{}],['co',{r:'41-80'}],['x01',{start:501,out:'d'}],['sh',{R:7}],['tons',{n:10}],['hi',{}],['dd',{f:'w'}],['set',{r:1}],['lad',{s:81}],['ct',{p:1}],['rot',{s:3}],['c40',{n:10}],['crs',{}],['sc',{t:'T19'}],['fav',{d:16}],['sl',{}],['co',{r:'81-120'}],['jdc',{}]],
+ sco:[['cu',{n:8}],['sc',{t:'T20'}],['tons',{n:10}],['rot',{s:3}],['sc',{t:'T19'}],['sl',{}],['ct',{p:1}],['sc',{t:'T18'}],['rot',{s:6}],['tons',{n:20}],['x01',{start:501,out:'d'}],['crs',{}],['sc',{t:'B'}],['cu',{n:16}],['sh',{R:20}]],
+ dbl:[['atc',{v:'D'}],['bob',{}],['dd',{f:'w'}],['fav',{d:16}],['set',{r:1}],['co',{r:'2-40'}],['c40',{n:10}],['co',{r:'41-80'}],['lad',{s:61}],['dd',{f:'p'}],['set',{r:2}],['co',{r:'81-120'}],['fav',{d:20}],['lad',{s:121}],['co',{r:'121-170'}],['jdc',{}]],
+ acc:[['atc',{v:'S'}],['sh',{R:7}],['hi',{}],['atc',{v:'J'}],['ct',{p:1}],['crs',{}],['sc',{t:'B'}],['sh',{R:20}],['atc',{v:'D'}],['atc',{v:'T'}],['rot',{s:6}],['ct',{p:2}],['jdc',{}],['fav',{d:25}]],
+ mat:[['cu',{n:8}],['x01',{start:501,out:'d'}],['co',{r:'41-80'}],['x01',{start:501,out:'d'}],['c40',{n:10}],['lad',{s:121}],['x01',{start:301,out:'d'}],['set',{r:2}],['sl',{}],['x01',{start:501,out:'d'}],['co',{r:'81-120'}],['jdc',{}]]};
 const DUR=[10,20,30,45,60];
 const WEEK=[['Montag','sco',20],['Dienstag','dbl',20],['Mittwoch','acc',10],['Donnerstag','mat',30],['Freitag','dbl',20],['Samstag','bal',45],['Sonntag',null,0]];
 const stepMin=st=>MODES[st[0]].min({...prefOpts(st[0]),...st[1]});
-const stepName=st=>{const M=MODES[st[0]];return[M.name,M.sub({...prefOpts(st[0]),...st[1]})]};
+const stepName=st=>{const M=MODES[st[0]];return[M.name,M.sub({...prefOpts(st[0]),...st[1]})+(st[2]&&gearName(st[2])?' · '+gearName(st[2]):'')]};
+/* seeded shuffle: the plan stays the same while you look at it, changes every day and with "Neu mischen" */
+let PSEED=Math.floor(Date.now()/864e5);
+function rng(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const shuf=(a,r)=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 function poolFor(f){if(f!=='me')return POOL[f];const P=[['atc',{v:'S'}]],A=dblAgg(),w=weakDoubles(1)[0];
  if(w&&A[w][1]/A[w][0]<.3)P.push(['dd',{f:'w'}]);
  const co=store.sessions.filter(s=>s.type==='co'&&!s.part).slice(-3);if(co.length&&co.reduce((a,s)=>a+s.v,0)/co.length<40)P.push(['co',{r:'41-80'}]);
+ const R=P.concat(POOL.bal.slice(1).filter(x=>!P.some(y=>y[0]===x[0])));R.fixN=P.length;return R}
+function buildPlan(f,d){const P=poolFor(f),fix=P.fixN||1,r=rng(PSEED*97+d*13+Object.keys(FOC).indexOf(f)),out=[];let t=0;
  const last={};for(const s of store.sessions)last[s.type]=Math.max(last[s.type]||0,s.date);
- return P.concat(POOL.bal.slice(1).filter(x=>!P.some(y=>y[0]===x[0])).sort((a,b)=>(last[a[0]]||0)-(last[b[0]]||0)))}
-function buildPlan(f,d){const P=poolFor(f),out=[];let t=0;
- for(let k=0;k<3&&t<d-1;k++)for(const st of P){if(t>=d-1)break;const m=stepMin(st);if(t+m<=d+1&&!(out.length&&out.at(-1)===st)){out.push(st);t+=m}}
+ const age=x=>!last[x[0]]?0:Date.now()-last[x[0]]>3*864e5?1:2;
+ const add=st=>{const m=stepMin(st),p=out.at(-1);if(t>=d-1||t+m>d+1||(p&&p[0]===st[0]))return;out.push(st);t+=m};
+ P.slice(0,fix).forEach(add);
+ for(let k=0;k<4&&t<d-1;k++){let L=shuf(P.slice(fix),r);if(f==='me')L=L.map((x,i)=>[x,i]).sort((a,b)=>age(a[0])-age(b[0])||a[1]-b[1]).map(x=>x[0]);
+  if(k>0)L=L.filter(x=>!out.some(y=>y===x)).concat(L.filter(x=>out.some(y=>y===x)));L.forEach(add)}
  return{steps:out,t}}
 function planPref(){const w=WEEK[(new Date().getDay()+6)%7];return{f:store.prefs.pf||'me',d:store.prefs.pd||(w[2]||20)}}
 function renderPlan(){const{f,d}=planPref(),P=buildPlan(f,d);
@@ -664,16 +810,37 @@ function renderPlan(){const{f,d}=planPref(),P=buildPlan(f,d);
   <div class="opt"><span>Schwerpunkt</span>${Object.entries(FOC).map(([k,v])=>`<button class="chip" data-pf="${k}" aria-pressed="${k===f}">${v[0]}</button>`).join('')}</div>
   <p class="fdesc">${FOC[f][1]}</p></div>
   <div><ol class="pl">${P.steps.map(st=>{const[n,sub]=stepName(st);return`<li><span><b>${esc(n)}</b><small>${esc(sub)}</small></span><em>${stepMin(st)} Min</em></li>`}).join('')}</ol>
-  <div class="ptot"><div><strong>ca. ${P.t} Min</strong> · ${P.steps.length} Übungen</div><button class="btn" data-routine="1">Plan starten</button></div></div>`}
+  <div class="ptot"><div><strong>ca. ${P.t} Min</strong> · ${P.steps.length} Übungen</div><span class="row" style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn alt" data-shuf="1">Neu mischen</button><button class="btn" data-routine="1">Plan starten</button></span></div></div>`;renderGear()}
+/* equipment: setups and A/B test */
+const gearName=id=>((store.prefs.gear||[]).find(g=>g.id===id)||{}).n||'';
+let GAB={a:'',b:'',t:'sc',l:'k'};
+function abSteps(){const L=store.prefs.gear||[],ok=id=>L.some(g=>g.id===id);if(!ok(GAB.a))GAB.a=(L[0]||{}).id||'';if(!ok(GAB.b)||GAB.b===GAB.a)GAB.b=(L.find(g=>g.id!==GAB.a)||{}).id||'';
+ const out=[];for(const c of(GAB.l==='l'?'ABBAABBA':'ABBA')){const id=c==='A'?GAB.a:GAB.b;if(GAB.t!=='dbl')out.push(['sc',{t:'T20'},id]);if(GAB.t!=='sc')out.push(['fav',{d:16},id])}return out}
+function renderGear(){const el=$('#gearUI');if(!el)return;const P=store.prefs,L=P.gear||[],cur=L.some(g=>g.id===P.gc)?P.gc:'',cg=L.find(g=>g.id===cur);
+ let h=`<div><div class="opt"><span>Ich werfe mit</span><button class="chip" data-gs="" aria-pressed="${!cur}">Keine Angabe</button>${L.map(g=>`<button class="chip" data-gs="${g.id}" aria-pressed="${g.id===cur}">${esc(g.n)}</button>`).join('')}</div>
+  <p class="fdesc">${cg?esc(cg.i||'Ab jetzt wird jede Einheit diesem Setup zugeordnet.'):'Wähle, mit welchen Darts du wirfst – jede Einheit merkt sich das Setup.'}</p>
+  ${L.length<8?`<div class="gadd"><input id="gName" maxlength="40" placeholder="Name, z. B. Price 30 mm" aria-label="Name des Setups"><input id="gInfo" maxlength="60" placeholder="Details, z. B. 23 g, kurze Spitze" aria-label="Details"><button class="btn alt" id="gAdd">Hinzufügen</button></div>`:'<p class="note">Maximal 8 Setups.</p>'}
+  <p class="gmsg" id="gMsg"></p>${cg?`<button class="lnk" id="gDel">„${esc(cg.n)}“ löschen</button>`:''}</div><div>`;
+ if(L.length<2)h+=`<p class="fdesc"><b>A/B-Test:</b> Leg zwei Setups an, zum Beispiel dieselben Darts einmal mit 30 mm und einmal mit 40 mm Spitze. Dann wirfst du sie hier im Wechsel und die Statistik zeigt, womit du besser triffst.</p>`;
+ else{const st=abSteps(),mn=st.reduce((a,x)=>a+stepMin(x),0),ch=(k,v)=>L.map(g=>`<button class="chip" data-${k}="${g.id}" aria-pressed="${g.id===v}">${esc(g.n)}</button>`).join('');
+  h+=`<div class="opt"><span>Setup A</span>${ch('ga',GAB.a)}</div><div class="opt"><span>Setup B</span>${ch('gb',GAB.b)}</div>
+  <div class="opt"><span>Test</span>${[['sc','Scoring T20'],['dbl','Doppel D16'],['both','Beides']].map(([k,l])=>`<button class="chip" data-gt="${k}" aria-pressed="${GAB.t===k}">${l}</button>`).join('')}</div>
+  <div class="opt"><span>Länge</span>${[['k','Kurz (A-B-B-A)'],['l','Lang (2× A-B-B-A)']].map(([k,l])=>`<button class="chip" data-gl="${k}" aria-pressed="${GAB.l===k}">${l}</button>`).join('')}</div>
+  <p class="fdesc">Die Reihenfolge A-B-B-A gleicht Aufwärmen und Müdigkeit aus. Die App sagt dir vor jeder Übung, welche Darts du nehmen sollst. Gleicher Abstand, gleicher Stand, nur die Darts wechseln.</p>
+  <div class="ptot"><div><strong>ca. ${mn} Min</strong> · ${st.length} Übungen</div><button class="btn" data-ab="1">A/B-Test starten</button></div>`}
+ el.innerHTML=h+'</div>'}
+function startSteps(st){if(!st.length)return;RT={i:0,ids:[],steps:st};start(st[0][0],st[0][1],st[0][2])}
 let RT=null;
-function startRoutine(f,d){const pp=planPref(),P=buildPlan(f||pp.f,d||pp.d);if(!P.steps.length)return;RT={i:0,ids:[],steps:P.steps};start(P.steps[0][0],P.steps[0][1])}
-function start(t,ov){const o={...prefOpts(t),...(ov||{})};G={type:t,o,st:null,visit:[],marks:[],dl:[],closed:false,over:false,msg:''};G.st=MODES[t].init.call(MODES[t],o);hist=[];lastSaved=null;mult=1;RES=null;saveCur(true);show('game')}
-function throwDart(h,mk,real){
+function startRoutine(f,d){const pp=planPref(),P=buildPlan(f||pp.f,d||pp.d);startSteps(P.steps)}
+function start(t,ov,gear){const o={...prefOpts(t),...(ov||{})};if(gear!==undefined&&gear!==store.prefs.gc){store.prefs.gc=gear;save()}
+ const gid=gearName(store.prefs.gc)?store.prefs.gc:'';
+ G={type:t,o,st:null,visit:[],marks:[],dl:[],closed:false,over:false,msg:gear&&gid?'Jetzt mit: '+gearName(gid):'',gear:gid};G.st=MODES[t].init.call(MODES[t],o);hist=[];lastSaved=null;mult=1;RES=null;saveCur(true);show('game')}
+function throwDart(h,mk,real,bo){
  if(!G||G.over)return;
  hist.push(JSON.stringify(G));if(hist.length>300)hist.shift();
  if(G.closed){G.visit=[];G.marks=[];G.closed=false}
  const M=MODES[G.type],t0=M.tgt.call(M,G);
- G.dl=G.dl||[];G.dl.push({t:t0?{n:t0.n,m:t0.m}:null,h,x:real&&mk?mk.x:null,y:real&&mk?mk.y:null});
+ G.dl=G.dl||[];G.dl.push({t:t0?{n:t0.n,m:t0.m}:null,h,x:real&&mk?mk.x:null,y:real&&mk?mk.y:null,...(bo?{b:1}:{})});
  G.msg='';G.visit.push(h);G.marks.push(mk||centerOf(h));
  const r=M.dart.call(M,G,h);
  if(r==='visit')G.closed=true;
@@ -686,11 +853,11 @@ function undo(){if(!hist.length)return;G=JSON.parse(hist.pop());renderGame();sav
 function renderGame(){
  if(!G)return show('home');
  const M=MODES[G.type];
- $('#gTitle').innerHTML=`${M.name}<small>${RT?`Plan ${RT.i+1}/${RT.steps.length} · `:''}${esc(M.sub(G.o))}</small>`;
+ $('#gTitle').innerHTML=`${M.name}<small>${RT?`Plan ${RT.i+1}/${RT.steps.length} · `:''}${esc(M.sub(G.o))}${G.gear&&gearName(G.gear)?' · '+esc(gearName(G.gear)):''}</small>`;
  $('#gScore').innerHTML=M.view.call(M,G)+`<p class="msg">${esc(G.msg)}</p>`;
  const kp=store.prefs.input==='keys';
  $('#inToggle').textContent=kp?'Scheibe':'Tasten';$('#voice').setAttribute('aria-pressed',!!store.prefs.voice);
- $('#keypad').hidden=!kp;$('#gBoard').hidden=kp;
+ $('#keypad').hidden=!kp;$('#gBoard').hidden=kp;$('#bPhoto').hidden=!PHOK||G.over;
  if(!$('#board'))$('#gBoard').innerHTML=boardSVG('board');
  const svg=$('#board'),t=G.over?null:M.tgt.call(M,G);
  svg.querySelectorAll('.tg').forEach(p=>p.classList.remove('tg'));svg.classList.toggle('dim',!!t);
@@ -704,10 +871,15 @@ function renderGame(){
  $('#gHist').innerHTML=M.hist.call(M,G);
 }
 const tc=t=>t.n===25?{x:0,y:0}:centerOf(t,1);
+/* the drawn board has widened rings; convert between drawn units and real millimetres (standard board) */
+const RR=[0,6.35,15.9,99,107,162,170],RD=[0,R.bi,R.bo,R.ti,R.to,R.di,R.do];
+function rmap(r,A,B){for(let i=1;i<A.length;i++)if(r<=A[i])return B[i-1]+(r-A[i-1])/(A[i]-A[i-1])*(B[i]-B[i-1]);return B.at(-1)+(r-A.at(-1))}
+function remap(p,A,B){const r=Math.hypot(p.x,p.y);if(!r)return{x:0,y:0};const k=rmap(r,A,B)/r;return{x:p.x*k,y:p.y*k}}
+const toReal=p=>remap(p,RD,RR),toDrawn=p=>remap(p,RR,RD);
 function analyze(g){const dbl={},sp=[],pos=[];
  for(const d of g.dl||[]){
   if(d.t&&d.t.m===2){const k=d.t.n;(dbl[k]=dbl[k]||[0,0])[0]++;if(d.h.n===k&&d.h.m===2)dbl[k][1]++}
-  if(d.x!=null){pos.push([d.x,d.y]);if(d.t&&(d.t.m||d.t.n===25)){const c=tc(d.t);sp.push([Math.round(d.x-c.x),Math.round(d.y-c.y)])}}}
+  if(d.x!=null){pos.push([d.x,d.y]);if(d.t&&(d.t.m||d.t.n===25)){const c=toReal(tc(d.t)),q=toReal({x:d.x,y:d.y});sp.push([Math.round(q.x-c.x),Math.round(q.y-c.y)])}}}
  return{dbl,sp:sp.slice(-90),pos}}
 function tend(sp){if(sp.length<6)return null;const n=sp.length,mx=sp.reduce((a,p)=>a+p[0],0)/n,my=sp.reduce((a,p)=>a+p[1],0)/n;
  return{mx,my,off:Math.hypot(mx,my),spread:sp.reduce((a,p)=>a+Math.hypot(p[0]-mx,p[1]-my),0)/n,n}}
@@ -730,7 +902,7 @@ function finish(){
  const M=MODES[G.type],r=M.result.call(M,G),prev=store.sessions.filter(s=>s.key===r.key&&!s.part),a=analyze(G);
  const pb=prev.length?(r.hi?Math.max(...prev.map(s=>s.v)):Math.min(...prev.map(s=>s.v))):null;
  const isPb=pb===null||(r.hi?r.v>pb:r.v<pb);
- const s={id:Date.now()+''+Math.random().toString(36).slice(2,6),type:G.type,date:Date.now(),...r,dbl:a.dbl,sp:a.sp};
+ const s={id:Date.now()+''+Math.random().toString(36).slice(2,6),type:G.type,date:Date.now(),...r,dbl:a.dbl,sp:a.sp,...extra()};
  store.sessions.push(s);save();cloudPut(s);lastSaved=s.id;if(RT)RT.ids.push(s.id);
  const tips=coach(G,r,a,prev),d1=v=>fmt(v,Number.isInteger(v)?0:1);
  const last=RT&&RT.i===RT.steps.length-1,nxt=RT&&!last?RT.steps[RT.i+1]:null;
@@ -747,11 +919,12 @@ function finish(){
  const mk=o.querySelector('.ovb .mk');if(mk)mk.innerHTML=a.pos.map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="10"/>`).join('');
  o.querySelector('.btn').focus();
 }
+const extra=()=>({nd:G.dl.length,bo:G.dl.filter(d=>d.b).length,...(G.gear?{gear:G.gear}:{})});
 function closeOver(){$('#over').hidden=true}
 function savePartial(){const M=MODES[G.type],a=analyze(G);let r;try{r=M.result.call(M,G)}catch(e){r=null}
  r=r||{key:G.type,label:M.name,v:0,unit:'',hi:1,txt:''};
  if(G.type==='x01'&&G.st.darts)r.v=(G.o.start-G.st.rem)/G.st.darts*3;
- const s={id:Date.now()+''+Math.random().toString(36).slice(2,6),type:G.type,date:Date.now(),...r,v:isFinite(r.v)?r.v:0,txt:`Abgebrochen nach ${G.dl.length} Darts`,part:1,dbl:a.dbl,sp:a.sp};
+ const s={id:Date.now()+''+Math.random().toString(36).slice(2,6),type:G.type,date:Date.now(),...r,v:isFinite(r.v)?r.v:0,txt:`Abgebrochen nach ${G.dl.length} Darts`,part:1,dbl:a.dbl,sp:a.sp,...extra()};
  store.sessions.push(s);save();cloudPut(s)}
 
 /* stats */
@@ -773,7 +946,7 @@ function renderStats(){
  h+=`<div class="duo">${levelHTML()}${heatHTML()}</div>`;
  const groups={};for(const s of S.filter(s=>!s.part))(groups[s.key]=groups[s.key]||[]).push(s);
  const keys=Object.keys(groups).sort((a,b)=>groups[b].at(-1).date-groups[a].at(-1).date);
- h+=analysisHTML()+'<h2 style="font-size:26px;margin:28px 0 12px">Deine Modi</h2>';
+ h+=analysisHTML()+gearHTML()+'<h2 style="font-size:26px;margin:28px 0 12px">Deine Modi</h2>';
  h+=`<div class="sg">${keys.map(k=>{const g=groups[k],v=g.map(s=>s.v),hi=g[0].hi,best=hi?Math.max(...v):Math.min(...v),l5=v.slice(-5),a5=l5.reduce((a,b)=>a+b,0)/l5.length;
   const d=n=>fmt(n,Number.isInteger(n)?0:1);let tr='';if(v.length>=6){const pv=v.slice(-10,-5),pa=pv.reduce((a,b)=>a+b,0)/pv.length,df=a5-pa,up=hi?df>0:df<0;tr=`<div class="trend ${up?'up':'dn'}">${up?'▲':'▼'} ${fmt(Math.abs(df))} ${up?'besser':'schwächer'} als die ${pv.length} Einheiten davor</div>`}
   return`<div class="sc"><h3>${esc(g[0].label)}</h3><div class="row"><div><small>Zuletzt</small><b>${d(v.at(-1))}</b></div><div><small>Bestwert</small><b class="pb">${d(best)}</b></div><div><small>Ø letzte 5</small><b>${fmt(a5)}</b></div><div><small>Einheiten</small><b>${g.length}</b></div></div>
@@ -807,8 +980,27 @@ function backupHTML(){return`<details class="bk"><summary>Daten sichern oder auf
  <div class="row"><button id="bkCopy">Daten kopieren</button><button id="bkLoad">Einfügen &amp; zusammenführen</button><span id="bkMsg" class="note"></span></div></details>`}
 function cleanSession(x){if(!x||typeof x!=='object'||typeof x.id!=='string'||!MODES[x.type]||!isFinite(x.v)||!isFinite(x.date))return null;
  const o={id:x.id.replace(/[^A-Za-z0-9_-]/g,'').slice(0,40)||('i'+Date.now()),part:x.part?1:0,type:x.type,date:+x.date,key:String(x.key||x.type).slice(0,40),label:String(x.label||MODES[x.type].name).slice(0,60),v:+x.v,unit:String(x.unit||'').slice(0,30),hi:x.hi?1:0,txt:String(x.txt||'').slice(0,120),dbl:{},sp:[]};
+ if(typeof x.gear==='string'&&/^[a-z0-9]{1,12}$/.test(x.gear))o.gear=x.gear;for(const k of['nd','bo'])if(isFinite(x[k])&&x[k]>=0)o[k]=Math.min(9999,Math.round(+x[k]));
  for(const k in (x.dbl||{})){const n=+k,a=x.dbl[k];if((n>=1&&n<=20||n===25)&&Array.isArray(a)&&isFinite(a[0])&&isFinite(a[1]))o.dbl[n]=[+a[0],+a[1]]}
  if(Array.isArray(x.sp))o.sp=x.sp.filter(p=>Array.isArray(p)&&isFinite(p[0])&&isFinite(p[1])).slice(0,120).map(p=>[+p[0],+p[1]]);return o}
+function gearHTML(){const L=store.prefs.gear||[],S=store.sessions.filter(s=>s.gear&&!s.part);
+ if(!S.length)return L.length?`<div class="sc" style="margin-top:14px"><h2>Darts-Vergleich</h2><p class="note">Noch keine Einheit mit Setup. Wähle auf der Trainingsseite unter „Darts-Vergleich“, mit welchen Darts du wirfst, oder starte dort den A/B-Test.</p></div>`:'';
+ const nm=id=>gearName(id)||'Gelöschtes Setup',ids=[...new Set(S.map(s=>s.gear))];
+ const rows=ids.map(id=>{const g=S.filter(s=>s.gear===id),t=g.filter(s=>s.key==='sc-T20').map(s=>s.v);let da=0,dh=0,nd=0,bo=0;
+  for(const s of g){for(const k in s.dbl||{}){da+=s.dbl[k][0];dh+=s.dbl[k][1]}nd+=s.nd||0;bo+=s.bo||0}
+  const m=t.length?t.reduce((a,b)=>a+b,0)/t.length:null,sd=t.length>1?Math.sqrt(t.reduce((a,b)=>a+(b-m)**2,0)/(t.length-1)):0;
+  return{id,n:g.length,t,m,sd,da,dh,nd,bo,T:tend(g.flatMap(s=>s.sp||[]))}});
+ const dir=T=>T.off<5?'mittig':[T.my>4?'tief':T.my<-4?'hoch':'',T.mx>4?'rechts':T.mx<-4?'links':''].filter(Boolean).join(' & ')+' '+Math.round(T.off)+' mm';
+ let h=`<div class="sc" style="margin-top:14px"><h2>Darts-Vergleich</h2><div class="gwrap"><table class="gtab"><thead><tr><th>Setup</th><th>Einheiten</th><th>Ø T20</th><th>Doppel</th><th>Streuung</th><th>Tendenz</th><th>Abpraller</th></tr></thead><tbody>
+  ${rows.map(r=>`<tr><td><b>${esc(nm(r.id))}</b></td><td>${r.n}</td><td>${r.m===null?'–':fmt(r.m)+` <small>(${r.t.length}×)</small>`}</td><td>${r.da?pct(r.dh,r.da):'–'}</td><td>${r.T?Math.round(r.T.spread)+' mm':'–'}</td><td>${r.T?dir(r.T):'–'}</td><td>${r.nd?pct(r.bo,r.nd):'–'}</td></tr>`).join('')}</tbody></table></div>`;
+ const c=rows.filter(r=>r.t.length).sort((a,b)=>b.t.length-a.t.length).slice(0,2);let v;
+ if(c.length<2)v='Für ein Urteil brauchst du Scoring-T20-Einheiten mit mindestens zwei Setups – am einfachsten über den A/B-Test auf der Trainingsseite.';
+ else{const[a,b]=c,df=a.m-b.m;
+  if(a.t.length<3||b.t.length<3)v=`Noch zu wenig Daten: ${esc(nm(a.id))} ${a.t.length}×, ${esc(nm(b.id))} ${b.t.length}× Scoring T20. Ab 3 Einheiten (90 Darts) pro Setup wird es aussagekräftig.`;
+  else{const se=Math.sqrt(a.sd**2/a.t.length+b.sd**2/b.t.length),w=df>0?a:b;
+   v=Math.abs(df)>2*se&&Math.abs(df)>=2?`<b>${esc(nm(w.id))} liegt vorn:</b> im Schnitt ${fmt(Math.abs(df))} Punkte pro Aufnahme mehr. Das ist mehr als die normale Schwankung (±${fmt(2*se)}).`
+    :`Noch kein klarer Unterschied: ${fmt(Math.abs(df))} Punkte pro Aufnahme, die normale Schwankung liegt bei ±${fmt(2*se)}. Mehr Einheiten machen das sicherer – oder beide passen dir gleich gut.`}}
+ return h+`<p class="note">${v}</p><p class="note">Achte nicht nur auf den Schnitt: Weniger Streuung heißt engere Gruppen. Längere Spitzen lassen Darts oft dichter nebeneinander stecken, prallen aber eher ab – deshalb zählt die App die Taste „Abpraller“ mit. Streuung und Tendenz gibt es nur für Darts, die du auf der Scheibe antippst oder per Foto erfasst.</p></div>`}
 function analysisHTML(){
  const A=dblAgg();
  const ks=Object.keys(A).sort((a,b)=>a-b),q=k=>A[k][1]/A[k][0],el=ks.filter(k=>A[k][0]>=6).sort((a,b)=>q(b)-q(a));
@@ -828,6 +1020,51 @@ function analysisHTML(){
   <p><b>${esc(t.h)}</b></p><p class="note">${t.t}</p><p class="note">${T.n} Darts, Ringe alle 10 mm um die Zielmitte. Der offene Kreis ist dein Mittelpunkt.</p>`}
  return`<div class="duo">${dh}${sh}</div>`;
 }
+
+/* photo input: Claude looks at a picture of the board and finds the darts of this visit */
+let SM=null,PHOK=false,PHD=null,PHU=null,PHBUSY=false;
+async function photoInit(){try{const C=window.claude;if(!C||!C.use)return;const sm=await C.use('sample');if(!sm||!sm.limits)return;const L=await sm.limits();if(L&&L.images){SM=sm;PHOK=true;if(view==='game')renderGame()}}catch(e){}}
+const PHPROMPT=`You are scoring a steel-tip darts practice session from a photo of the dartboard.
+Find the darts stuck in the board (normally 1 to 3: the darts of the current visit). For each dart locate the point where the TIP enters the board, not the flight or barrel. Barrels usually hang at an angle, so follow each dart down to its tip.
+Board facts: standard steel board, segment order clockwise from the top: 20, 1, 18, 4, 13, 6, 10, 15, 2, 17, 3, 19, 7, 16, 8, 11, 14, 9, 12, 5. Radii in mm from the centre: bullseye 6.35, outer bull 15.9, triple ring 99 to 107, double ring 162 to 170. Use the printed numbers to find the orientation if the photo is rotated, and use the rings to correct for perspective.
+Return ONLY JSON like {"darts":[{"seg":"T20","x":-4,"y":-102,"sure":0.8}],"note":""}
+seg: "S", "D" or "T" plus the number (for example "S5", "D16", "T19"), "25" for the outer bull, "50" for the bullseye, "MISS" for a dart outside the double ring.
+x, y: tip position in mm relative to the board centre, x to the right, y DOWNWARDS, as seen with 20 at the top. Estimate as precisely as you can from the wires and rings.
+sure: your confidence from 0 to 1.
+note: one short sentence in German about photo quality or problems, or an empty string. If no dartboard is visible, return {"darts":[],"note":"Keine Dartscheibe erkannt."}`;
+function parseSeg(v){const s=String(v==null?'':v).toUpperCase().replace(/[\s_-]/g,'');if(!s)return null;
+ if(/^(MISS|OUT|NONE|BOUNCE|0$)/.test(s))return{m:0,n:0};
+ if(/^(50|BULL|BULLSEYE|DB|DBULL|D25|INNERBULL|IB)$/.test(s))return{m:2,n:25};
+ if(/^(25|SB|OB|S25|OUTERBULL|SBULL)$/.test(s))return{m:1,n:25};
+ const m=s.match(/^([SDT]?)(\d{1,2})$/);if(m){const n=+m[2];if(n>=1&&n<=20)return{m:m[1]==='D'?2:m[1]==='T'?3:1,n}}return null}
+function fitTo(h,p){let r=Math.hypot(p.x,p.y),a=Math.atan2(p.y,p.x)*180/Math.PI+90;
+ if(!h.m)r=Math.min(Math.max(r,R.do+6),195);
+ else if(h.n===25)r=h.m===2?Math.min(r,R.bi-.8):Math.min(Math.max(r,R.bi+.8),R.bo-.8);
+ else{const a0=ORDER.indexOf(h.n)*18;let da=((a-a0)%360+540)%360-180;a=a0+Math.max(-8,Math.min(8,da));
+  const[lo,hi]=h.m===3?[R.ti,R.to]:h.m===2?[R.di,R.do]:(r<(R.ti+R.to)/2?[R.bo,R.ti]:[R.to,R.di]);r=Math.min(Math.max(r,lo+.8),hi-.8)}
+ const[x,y]=pol(r,a),q={x:+(+x).toFixed(1),y:+(+y).toFixed(1)},c=hitAt(q.x,q.y);return c.m===h.m&&(c.n===h.n||!h.m)?q:centerOf(h,1)}
+function photoParse(res){const A=res&&Array.isArray(res.darts)?res.darts:[];
+ return A.slice(0,3).map(d=>{if(!d||typeof d!=='object')return null;let h=parseSeg(d.seg);const x=+d.x,y=+d.y,ok=isFinite(x)&&isFinite(y)&&Math.abs(x)<400&&Math.abs(y)<400;
+  let p=ok?toDrawn({x,y}):null;if(!h&&p)h=hitAt(p.x,p.y);if(!h)return null;if(p)p=fitTo(h,p);
+  return{h,p,sure:isFinite(+d.sure)?+d.sure:.5}}).filter(Boolean)}
+async function shrink(f){try{const b=await createImageBitmap(f),k=Math.min(1,1600/Math.max(b.width,b.height)),c=document.createElement('canvas');c.width=Math.round(b.width*k);c.height=Math.round(b.height*k);
+ c.getContext('2d').drawImage(b,0,0,c.width,c.height);return await new Promise(r=>c.toBlob(x=>r(x||f),'image/jpeg',.85))}catch(e){return f}}
+async function photoRun(f){if(!SM||!G||G.over||PHBUSY)return;PHBUSY=true;const blob=await shrink(f);if(PHU)URL.revokeObjectURL(PHU);PHU=URL.createObjectURL(blob);
+ const o=$('#over');o.hidden=false;o.innerHTML=`<div class="card ph" role="dialog" aria-modal="true" aria-labelledby="phT"><h2 id="phT">Foto wird ausgewertet …</h2><img src="${PHU}" alt="Dein Foto der Scheibe"><p>Claude sucht deine Darts. Das dauert ein paar Sekunden.</p></div>`;
+ let res=null,err='';try{res=await SM.json(PHPROMPT,{images:[blob],modelTier:'default'})}catch(e){err=(e&&e.code)||'x';if(err==='not_granted'||err==='images_unavailable'){PHOK=false;SM=null}}
+ PHBUSY=false;if(!G||G.over)return closeOver();
+ const left=G.closed?3:3-G.visit.length;PHD=err?[]:photoParse(res).slice(0,left);
+ const note=res&&typeof res.note==='string'?res.note.slice(0,160):'';
+ const msg=err?(err==='rate_limited'?'Gerade zu viele Anfragen. Warte kurz und versuch es nochmal oder tippe die Darts an.':err==='not_granted'?'Die Foto-Auswertung wurde nicht erlaubt. Tippe die Darts auf der Scheibe an.':'Die Auswertung hat nicht geklappt. Mach ein neues Foto oder tippe die Darts an.')
+  :!PHD.length?'Keine Darts erkannt. Fotografiere möglichst gerade von vorn, die ganze Scheibe im Bild.':PHD.length<left?`${PHD.length} von ${left} Darts erkannt – den Rest danach antippen oder „Daneben“ / „Abpraller“ drücken.`:'Prüfe kurz, ob alles stimmt. Falsches kannst du danach mit „Zurück“ korrigieren.';
+ o.innerHTML=`<div class="card ph" role="dialog" aria-modal="true" aria-labelledby="phT"><h2 id="phT">${PHD.length?'Erkannt':'Nichts übernommen'}</h2><img src="${PHU}" alt="Dein Foto der Scheibe">
+  ${PHD.length?`<div class="ovb">${boardSVG('')}</div><ul class="rl">${PHD.map((d,i)=>`<li><span>Dart ${i+1}</span><b>${esc(lbl(d.h))}${d.sure<.5?' <small class="note">(unsicher)</small>':''}</b></li>`).join('')}</ul>`:''}
+  <p>${esc(msg)}</p>${note?`<p class="note">${esc(note)}</p>`:''}
+  <div class="row">${PHD.length?`<button class="btn" id="phOk">Übernehmen</button>`:''}${SM?'<button class="btn alt" id="phRe">Neues Foto</button>':''}<button class="btn alt" id="phNo">${PHD.length?'Verwerfen':'Schließen'}</button></div></div>`;
+ const mk=o.querySelector('.ovb .mk');if(mk)mk.innerHTML=PHD.map((d,i)=>d.p?`<g><circle cx="${d.p.x}" cy="${d.p.y}" r="9"/><text x="${d.p.x}" y="${d.p.y}">${i+1}</text></g>`:'').join('');
+ o.querySelector('.btn').focus()}
+function photoApply(){const D=PHD||[];PHD=null;closeOver();for(const d of D){if(!G||G.over)break;throwDart(d.h,d.p,d.p?1:0);if(!G||G.closed||G.over)break}}
+$('#phIn').addEventListener('change',e=>{const f=e.target.files&&e.target.files[0];e.target.value='';if(f)photoRun(f)});
 
 /* tips */
 const TIPS=[
@@ -870,6 +1107,13 @@ document.addEventListener('click',e=>{
  if(b.dataset.week){const w=WEEK[(new Date().getDay()+6)%7];return startRoutine(w[1]||'acc',w[2]||10)}
  if(b.dataset.pd){store.prefs.pd=+b.dataset.pd;save();return renderHome()}
  if(b.dataset.pf){store.prefs.pf=b.dataset.pf;save();return renderHome()}
+ if(b.dataset.shuf){PSEED++;return renderPlan()}
+ if(b.dataset.gs!==undefined){store.prefs.gc=b.dataset.gs;save();return renderGear()}
+ if(b.dataset.ga){GAB.a=b.dataset.ga;if(GAB.b===GAB.a)GAB.b='';return renderGear()}
+ if(b.dataset.gb){GAB.b=b.dataset.gb;if(GAB.a===GAB.b)GAB.a='';return renderGear()}
+ if(b.dataset.gt){GAB.t=b.dataset.gt;return renderGear()}
+ if(b.dataset.gl){GAB.l=b.dataset.gl;return renderGear()}
+ if(b.dataset.ab)return startSteps(abSteps());
  if(b.dataset.o){const t=b.dataset.t,x=MODES[t].opts.find(x=>x.id===b.dataset.o),v=x.ch.find(c=>String(c[0])===b.dataset.val)[0];
   store.prefs.o=store.prefs.o||{};store.prefs.o[t]={...(store.prefs.o[t]||{}),[x.id]:v};save();
   b.parentNode.querySelectorAll('.chip').forEach(c=>c.setAttribute('aria-pressed',c===b));const mn=b.closest('.mode').querySelector('.min');if(mn)mn.textContent='ca. '+MODES[t].min(prefOpts(t))+' Min';renderPlan();return}
@@ -879,8 +1123,18 @@ document.addEventListener('click',e=>{
  if(b.dataset.b){mult=1;throwDart({m:+b.dataset.b,n:25});return}
  switch(b.id){
   case'bMiss':return throwDart({m:0,n:0},{x:(Math.random()-.5)*60,y:186});
-  case'bBounce':return throwDart({m:0,n:0},null);
+  case'bBounce':return throwDart({m:0,n:0},null,0,1);
   case'bUndo':return undo();
+  case'bPhoto':if(SM)$('#phIn').click();return;
+  case'phOk':return photoApply();
+  case'phRe':PHD=null;closeOver();$('#phIn').click();return;
+  case'phNo':PHD=null;return closeOver();
+  case'gAdd':{const n=$('#gName').value.trim().slice(0,40),i=$('#gInfo').value.trim().slice(0,60),L=store.prefs.gear=store.prefs.gear||[];
+   if(!n){$('#gMsg').textContent='Gib dem Setup einen Namen.';$('#gName').focus();return}
+   if(L.some(g=>g.n.toLowerCase()===n.toLowerCase())){$('#gMsg').textContent='Diesen Namen gibt es schon.';return}
+   if(L.length>=8)return;const id=(Math.random().toString(36).slice(2,10).replace(/[^a-z0-9]/g,'')||'g')+L.length;L.push({id,n,i});store.prefs.gc=id;save();return renderGear()}
+  case'gDel':if(!b.classList.contains('sure')){b.classList.add('sure');b.textContent='Wirklich löschen? Einheiten bleiben erhalten';return}
+   store.prefs.gear=(store.prefs.gear||[]).filter(g=>g.id!==store.prefs.gc);store.prefs.gc='';save();return renderGear();
   case'voice':store.prefs.voice=!store.prefs.voice;save();$('#voice').setAttribute('aria-pressed',store.prefs.voice);say(store.prefs.voice?'Ansage an':'');return;
   case'inToggle':store.prefs.input=store.prefs.input==='keys'?'board':'keys';save();return renderGame();
   case'quit':if(G&&!G.over&&G.dl&&G.dl.length){const o=$('#over');o.hidden=false;
@@ -895,7 +1149,7 @@ document.addEventListener('click',e=>{
   case'resDrop':RES=null;saveCur();return renderHome();
   case'ovAgain':closeOver();return start(G.type);
   case'ovHome':closeOver();G=null;RT=null;return show('home');
-  case'ovNext':closeOver();RT.i++;return start(RT.steps[RT.i][0],RT.steps[RT.i][1]);
+  case'ovNext':closeOver();RT.i++;return start(RT.steps[RT.i][0],RT.steps[RT.i][1],RT.steps[RT.i][2]);
   case'ovUndo':closeOver();store.sessions=store.sessions.filter(s=>s.id!==lastSaved);if(CL)cloudDel(lastSaved);else(store.gone=store.gone||[]).push(lastSaved);if(RT)RT.ids=RT.ids.filter(x=>x!==lastSaved);save();return undo();
   case'qzShow':QZ.open=true;return qzDraw();
   case'qzSkip':return qzPick();
@@ -929,7 +1183,7 @@ document.addEventListener('pointercancel',()=>{aim=null;$('#loupe').hidden=true}
 document.addEventListener('keydown',e=>{if(view!=='game'||!G)return;if((e.ctrlKey||e.metaKey)&&e.key==='z'){e.preventDefault();undo()}});
 
 /* boot */
-$('#heroBoard').innerHTML=boardSVG('');
+$('#heroBoard').innerHTML=boardSVG('');photoInit();
 renderTips();
 function boot(d){RT=d&&d.RT&&d.RT.steps?d.RT:null;if(d&&d.G){G=d.G;hist=d.hist||[];show(d.G.over?'home':'game')}else{loadCur();show(d&&d.view&&d.view!=='game'?d.view:'home')}cloudInit()}
 window.claude?.hot?.snapshot?.(()=>({view,G:G&&!G.over?G:null,hist:G&&!G.over?hist.slice(-40):[],RT}));
